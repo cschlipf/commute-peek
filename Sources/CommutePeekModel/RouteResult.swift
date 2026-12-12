@@ -11,12 +11,12 @@ public struct ComparisonVersion: Hashable, Sendable, Codable {
     public init(_ rawValue: String) { self.rawValue = rawValue }
 }
 
-public enum Trend: Equatable, Sendable {
+public enum Trend: Equatable, Sendable, Codable {
     case increasing, decreasing, stable
 }
 
 /// Provider-supplied values; duration is never inferred from timestamps here.
-public struct RouteSuccess: Equatable, Sendable {
+public struct RouteSuccess: Equatable, Sendable, Codable {
     public let duration: TimeInterval
     public let requestedAt: Date
     public let trend: Trend?
@@ -36,7 +36,7 @@ public struct RouteSuccess: Equatable, Sendable {
     }
 }
 
-public struct RouteFailure: Error, Equatable, Sendable {
+public struct RouteFailure: Error, Equatable, Sendable, Codable {
     public let message: String
     public init(message: String) { self.message = message }
 }
@@ -118,6 +118,8 @@ public struct RouteResult: Equatable, Sendable {
         if case .success(let success) = outcome { lastSuccess = success }
         return true
     }
+
+    public mutating func expireSuccess() { lastSuccess = nil; if case .success = latestAttempt?.outcome { latestAttempt = nil } }
 
     /// Explicit invalidation also revokes tokens when a comparison label is reused.
     public mutating func invalidate(comparisonVersion: ComparisonVersion) {

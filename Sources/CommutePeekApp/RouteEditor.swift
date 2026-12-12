@@ -92,6 +92,9 @@ struct RouteEditor: View {
                         Text("Current location").tag(false)
                         Text("Fixed starting point").tag(true)
                     }.pickerStyle(.radioGroup)
+                    .onChange(of: draft.usesFixedOrigin) { _, fixed in
+                        if !fixed { NotificationCenter.default.post(name: .currentOriginChosen, object: nil) }
+                    }
                     if draft.usesFixedOrigin { PlaceSearchView(search: origin, title: "Starting Point").padding(.leading, 20) }
                     Text("Saving a route does not require location access.").font(.caption).foregroundStyle(.secondary)
                 }.padding(2)
@@ -102,7 +105,7 @@ struct RouteEditor: View {
                 Spacer()
                 Button("Save") {
                     guard let configuration = draft.configuration(destination: destination.selected, fixedOrigin: origin.selected) else { return }
-                    do { try store.save(configuration, editing: draft.original != nil); dismiss() }
+                    do { try store.save(configuration, editing: draft.original != nil); if configuration.origin == .currentLocation { NotificationCenter.default.post(name: .currentOriginChosen, object: nil) }; dismiss() }
                     catch { self.error = "Could not save route: \(error.localizedDescription)" }
                 }.keyboardShortcut(.defaultAction)
                     .disabled(draft.configuration(destination: destination.selected, fixedOrigin: origin.selected) == nil)

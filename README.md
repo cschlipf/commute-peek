@@ -6,7 +6,7 @@ This project grew out of a personal test drive of BMAD to explore how an AI-gene
 
 ## Current state
 
-The repository contains a native route-management app, a tested shared result model, planning artifacts, design mockups, research, and experimental Swift code. The product app currently saves configuration; real estimates, menu bar display and widgets remain later work. The native feasibility spike explores a menu bar companion, WidgetKit integration, travel-time estimates, location handling, recent trends, and transit departure times. It is a disposable prototype, not a finished implementation of the planned app.
+The repository contains a native route-management app, a tested shared result model, planning artifacts, design mockups, research, and experimental Swift code. The product app saves configuration and produces bounded real Apple estimates; menu bar display and widgets remain later work. The native feasibility spike explores a menu bar companion, WidgetKit integration, travel-time estimates, location handling, recent trends, and transit departure times. It is a disposable prototype, not a finished implementation of the planned app.
 
 The product brief and tickets describe intended behavior; they do not mean every feature is implemented. Verification notes record what was tested and what remains uncertain. In particular, the planned handling of a failed refresh while retaining the last successful estimate is not yet implemented in the spike.
 
@@ -40,7 +40,7 @@ To explore the native prototype, follow its [setup and build instructions](spike
 
 ## Product route-management app
 
-The separate product host currently implements saved route configuration only: native Apple place search, explicit driving/transit selection, current or fixed origins, up to five routes, editing, confirmed removal, and persisted drag/keyboard ordering. It does not calculate estimates or include menu bar/widgets yet. It never requests current location for configuration.
+The separate product host implements saved route configuration: native Apple place search, explicit driving/transit selection, current or fixed origins, up to five routes, editing, confirmed removal, and persisted drag/keyboard ordering. An app-owned producer calculates sequential estimates, refreshing every five minutes while awake and after wake. Menu bar/widgets remain later work. Only explicit current-origin selection/save requests location permission; saving remains possible without it.
 
 On macOS 14 or later with Xcode installed:
 
@@ -60,3 +60,9 @@ env DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 ```
 
 Native search depends on Apple's service availability. Synthetic tests do not establish native focus, VoiceOver, drag behavior, or live search acceptance; native observations are recorded separately in the story plan. Apple display/cache applicability remains an open project question.
+
+## Bounded real estimates
+
+The producer preserves comparable last success separately from failures, resets short-lived trend warmup when comparison breaks, and publishes one atomic backup-excluded session snapshot in `~/Library/Caches/CommutePeek/results.json`. Results are current through600s and removed at1800s from successful request start. Relaunch resets all transient data. See the [single sharing contract](_bmad-output/initiative-commutepeek-mvp/tickets/epic-shared-estimates/result-sharing-contract.md) for APIs, exact boundaries, reader validation and observed versus synthetic evidence. Publication errors are exposed by the producer. No surface layouts or App Group consumer are implemented yet.
+
+A bounded public Stuttgart Hauptbahnhof → Flughafen diagnostic succeeded for native driving and transit; no live ETA history was stored. Permission flows, real five-route/sleep-wake/outage regressions and daily-use acceptance remain unverified. Apple display/cache/derived-data applicability remains unresolved under the existing legal deferral; no supported-release clearance is claimed.

@@ -2,10 +2,10 @@ import SwiftUI
 import CommutePeekModel
 
 @main struct CommutePeekApp: App {
-    @State private var store = RouteStore()
+    @NSApplicationDelegateAdaptor(ProducerController.self) private var controller
     var body: some Scene {
         Window("Routes — CommutePeek", id: "routes") {
-            RoutesView(store: store)
+            RoutesView(store: controller.store)
         }.defaultSize(width: 640, height: 520)
     }
 }
