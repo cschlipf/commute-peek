@@ -37,3 +37,26 @@ The product was originally called **Commuter**. Repository artifacts now use **C
 Start with the [product brief](_bmad-output/brief-commutepeek/brief-commutepeek.md), the [current mockup notes](_bmad-output/design-direction-commutepeek/current-mock.md), and the [MVP implementation plan](_bmad-output/initiative-commutepeek-mvp/mvp-implementation-plan.md). Consult the feasibility records for evidence behind technical decisions and their limits.
 
 To explore the native prototype, follow its [setup and build instructions](spikes/commutepeek-feasibility/native/README.md). It requires macOS and Xcode; signing and App Group configuration currently reference the original development setup and need adjustment for another developer's team. This is not a ready-to-install release.
+
+## Product route-management app
+
+The separate product host currently implements saved route configuration only: native Apple place search, explicit driving/transit selection, current or fixed origins, up to five routes, editing, confirmed removal, and persisted drag/keyboard ordering. It does not calculate estimates or include menu bar/widgets yet. It never requests current location for configuration.
+
+On macOS 14 or later with Xcode installed:
+
+```sh
+scripts/build-app.sh
+open build/CommutePeek.app
+```
+
+The script builds the Swift package release executable and creates an ad-hoc signed app at `build/CommutePeek.app`; no paid membership is needed. It neither installs over nor modifies the disposable spike. Product bundle identity is `de.cschlipf.CommutePeek`.
+
+Configuration is versioned JSON at `~/Library/Application Support/CommutePeek/routes.json`. Writes replace the file atomically. An unreadable or invalid configuration is preserved, mutations are blocked, and the window offers Try Again. A failed write leaves saved in-memory routes and committed-change notifications unchanged. Only route configuration, stable route/comparison identities and list order are stored; there are no estimates, current coordinates or history. Keep a copy of this file if you want to back up routes.
+
+Use the reorder menu beside each route for keyboard-accessible Move Up / Move Down. Edit and remove have separate neutral icon buttons with route-specific accessible names. Run deterministic model, draft and controlled-search tests with:
+
+```sh
+env DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
+```
+
+Native search depends on Apple's service availability. Synthetic tests do not establish native focus, VoiceOver, drag behavior, or live search acceptance; native observations are recorded separately in the story plan. Apple display/cache applicability remains an open project question.

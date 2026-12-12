@@ -1,12 +1,12 @@
 import Foundation
 
-public struct RouteID: Hashable, Sendable {
+public struct RouteID: Hashable, Sendable, Codable {
     public let rawValue: String
     public init(_ rawValue: String) { self.rawValue = rawValue }
 }
 
 /// The caller changes this label when results cease to be comparable.
-public struct ComparisonVersion: Hashable, Sendable {
+public struct ComparisonVersion: Hashable, Sendable, Codable {
     public let rawValue: String
     public init(_ rawValue: String) { self.rawValue = rawValue }
 }
