@@ -18,3 +18,6 @@ xcuserdata/
 DerivedData/
 build/
 .build/
+
+# Private BMAD portraits belong outside this repository
+/assets/agent-portraits/

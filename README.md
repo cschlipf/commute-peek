@@ -29,7 +29,6 @@ The product was originally called **Commuter**. Repository artifacts now use **C
 | [`_bmad/`](_bmad/) | BMAD project configuration, helper scripts, customization area, and local generated render cache. User settings and render-cache contents are ignored by Git. |
 | [`skills-lock.json`](skills-lock.json) | Lock file recording installed skills and their sources. |
 | [`AGENTS.md`](AGENTS.md) | Instructions for AI agents working in this repository, including terminology, mockup language, and specialist portraits. |
-| [`assets/agent-portraits/`](assets/agent-portraits/) | Generated visual memory aids for BMAD specialists, with chat-sized portraits and full-resolution originals. |
 | [`.gitignore`](.gitignore) | Excludes local settings, environment files, caches, Xcode user state, and build output. |
 | [`LICENSE`](LICENSE) | MIT license. |
 
