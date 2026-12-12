@@ -4,6 +4,7 @@
 id = 1
 type = "story"
 title = "Save and manage usual routes"
+file = "story-save-and-manage-usual-routes.md"
 description = "The user creates, edits, removes and reorders up to five saved routes, choosing a destination, mode and current or fixed origin. Configuration and stable identities survive restart and feed the estimate producer."
 verify = "Save two distinct routes and restart; exercise five-route capacity, rejected sixth, edit/cancel, confirmed removal, drag and keyboard reordering, and saving with location denied. Confirm stable IDs and semantic change/deletion events."
 covers = ["CAP-1"]
