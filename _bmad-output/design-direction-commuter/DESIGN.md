@@ -1,0 +1,77 @@
+---
+name: Commuter Widget Study
+description: Explorative native macOS widget direction
+status: draft
+colors:
+  surface: '#FAFBFD'
+  surface-dark: '#242932'
+  text: '#202124'
+  text-dark: '#F5F5F7'
+  secondary: '#626874'
+  secondary-dark: '#B4BAC5'
+  accent: '#2475CE'
+typography:
+  body:
+    fontFamily: '-apple-system'
+spacing:
+  inset: '16px'
+---
+Aktuelle konsolidierte Referenz: [Mock 14](current-mock.md) mit [Gesamtansicht](commuter-consolidated-14.png). Frühere Abschnitte dokumentieren Zwischenstände; die aktuelle Referenz hat bei Widersprüchen Vorrang.
+
+# Commuter
+
+## Brand & Style
+Systemnah, ruhig, Fahrzeit als Hauptinformation. Entwurf zur Diskussion, kein freigegebener Vertrag.
+
+## Colors
+Flächen und Farben oben gelten für die Studie. Nativ semantische Farben verwenden; Hell, Dunkel und Systemtönung unterstützen. Blau bedeutet Verkehrsmittel oder Aktion, keine Gütebewertung.
+
+## Typography
+Systemschrift und SF Symbols. Zeilenziele 17, Hauptzahlen 30, kleines Widget 50, Metadaten 10–12 in der Zeichnung. Native Schriftgrößen und Lesbarkeit auf dem Zielgerät prüfen.
+
+## Layout & Spacing
+16 Punkte Innenabstand als Startwert. Kleine Studie 170 × 170, mittlere 358 × 170; illustrative Maße, keine verbindlichen WidgetKit-Spezifikationen. Außenrundung und Inhaltsränder nativ vom System übernehmen.
+
+## Components
+Zielzeile: Verkehrsmittel, Ziel, Startpunkt, Dauer mit Einheit. Datenalter explizit; bei unterschiedlichem Alter pro Ziel ausweisen. Veraltete Werte ausdrücklich kennzeichnen; fehlende Schätzungen nicht als Null darstellen. Gesamte Zielzeile als Kartenübergabe vorgesehen. Empty/loading/offline Zustände folgen nach Richtungswahl.
+
+## Korrektur – 12. Dezember 2026
+Nutzervorgabe: Ab 60 Minuten werden Stunden und Minuten angezeigt: 59 → „59 Min.“, 60 → „1 Std. 0 Min.“, 72 → „1 Std. 12 Min.“, 125 → „2 Std. 5 Min.“. Die Hierarchie muss beide Einheiten lesbar halten, auch im kleinen Widget.
+Ein fester Startpunkt ist optional. Ohne festen Startpunkt wird der aktuelle Ort verwendet; normale Herkunftszeile: „Ab aktuellem Ort“. Die frühere Meldung „Startpunkt fehlt“ ist verworfen. Nur wenn der erforderliche aktuelle Standort tatsächlich nicht ermittelt werden kann, ist ein zielbezogener Hinweis „Standort nicht verfügbar“ angemessen, mit Standortzugriff oder optionalem festen Startpunkt als Abhilfe.
+Aktuelle Studie: [Entwurf 02](.working/commuter-mock-02.png), [Renderquelle](.working/render-mock-02.swift). Enthält feste und aktuelle Startorte sowie Minuten- und Stundenbeispiele. Visuelle Studie mit Beispieldaten, keine Änderung am Spike.
+
+## Semantisch konsistente Menütypografie
+Nutzerbestätigt: Gleichrangige Menüaktionen verwenden dieselbe Systemschrift, Schriftgröße und Schriftstärke. „Ziele bearbeiten …“, „Einstellungen …“ und „Commuter beenden“ sind in der Studie jeweils 14 pt regular. „Commuter beenden“ erhält eine Trennlinie davor statt kleinerer oder abgeschwächter Schrift. Titel und Metadaten behalten eigene semantische Schriftrollen.
+Aktueller [Entwurf 03](.working/commuter-mock-03.png), [Renderquelle](.working/render-mock-03.swift).
+
+## Ziele einrichten und Kartenübergabe
+Der allgemeine Anleitungstext „Ziel auswählen → Route in Apple Karten“ wurde aus dem Popover entfernt. Gespeicherte Zielzeilen sind die vorgesehenen Kartenlinks. „Ziele bearbeiten …“ öffnet die Verwaltung.
+Vorgeschlagener Einrichtungsablauf: Ziele verwalten → Ziel hinzufügen → Ort suchen → konkreten Treffer mit Adresse auswählen → Anzeigename, Verkehrsmittel und Startpunkt prüfen → speichern. Standard ist aktueller Ort; ein fester Startpunkt bleibt optional und hat eine eigene Ortssuche. Abbrechen verwirft den jeweiligen Entwurf. Die gespeicherte Strecke erscheint danach im Popover.
+Suchzustände: Eingabe ohne Suche, Suche läuft, Treffer, keine Treffer, Suchfehler mit Wiederholen. Speichern benötigt ein ausgewähltes Ziel und Verkehrsmittel, aber keinen festen Startpunkt. Ein nicht verfügbarer Standort verhindert das Speichern nicht; nur die Berechnung ist betroffen. Maximal fünf Ziele; bei fünf bleibt die Bearbeitung möglich, weitere Ziele können erst nach Entfernen eines Ziels hinzugefügt werden. Bearbeiten verwendet dasselbe Formular; Entfernen muss als eigene Aktion ausgearbeitet werden. Widget-Zielauswahl bleibt separat offen.
+[Widget-/Popoverentwurf 04](.working/commuter-mock-04.png), [Einrichtungsablauf 01](.working/commuter-setup-01.png). Statische Ablaufstudie mit Beispieldaten, keine implementierte Suche oder Kartenübergabe. Der Ablauf ist ein Vorschlag und noch nicht vom Nutzer bestätigt.
+
+## Startpunkt: gemeinsame Radiogruppe
+Nutzerkorrektur: „Aktueller Ort“ und „Fester Startpunkt“ sind gleichrangige, gegenseitig ausschließende Radios in einer gemeinsamen Gruppe „Startpunkt“. Standard: Aktueller Ort. Keine Kombination aus Radio und Aktionsbutton. Bei Auswahl von „Fester Startpunkt“ erscheint darunter eingerückt die Ortssuche im selben Formular; kein separater Auswahlworkflow. Bei Rückwechsel zu „Aktueller Ort“ wird der feste Startpunkt für die Berechnung nicht verwendet. Solange „Fester Startpunkt“ ausgewählt ist, erfordert Speichern einen ausgewählten gültigen Ort. Beide Radio-Beschriftungen verwenden dieselbe Schriftgröße, Schriftstärke und Textfarbe.
+Aktueller [Einrichtungsentwurf 02](.working/commuter-setup-02.png), [Renderquelle](.working/render-setup-02.swift). Die optionale Ansicht zeigt einen Ausschnitt desselben Formulars bei ausgewähltem festem Startpunkt.
+
+Menüleistenziel: schnelle Einzelauswahl direkt im Popover über eigenen Sternbutton je Zielzeile. Gefüllter Stern kennzeichnet die Auswahl; der übrige Zeilenbereich öffnet Apple Karten. Details und Vorher/Nachher in der [aktuellen Referenz](current-mock.md#menüleistenziel-schnell-wechseln).
+
+Kurzer Fahrzeittrend gemäß aktualisiertem Brief ergänzt: neutrale ↑/↓/→ bei der Dauer; kein Pfeil bei alten oder unzureichenden Vergleichsdaten. Keine Normalverkehrsbewertung oder Prognose. Berechnungsregeln und offene Grenzen siehe [aktuelle Referenz](current-mock.md#kurzer-fahrzeittrend-aus-dem-aktualisierten-brief).
+
+Aktuelle Farbregel ersetzt die frühere generell neutrale Trendgestaltung: Auto ↑ Orange, ↓ Grün, → Grau; ÖPNV alle Richtungen neutral. Nur kurzfristige Änderung bewertet, keine absolute Verkehrslage. [Referenz](current-mock.md#farbwertung-für-autofahrten).
+
+ÖPNV ergänzt „Losgehen um …“ am Startort inklusive Fußweg zur Haltestelle; gleiche Verbindung wie die Dauer. Keine Fahrzeugabfahrt als Ersatz. MapKit-Machbarkeit offen. [Aktuelle Referenz](current-mock.md#öpnv-losgehzeit).
+
+## ÖPNV: Startort und Zeit in einer Zeile
+Nutzerkorrektur: Keine eigene „Losgehen um …“-Zeile. Stattdessen die Herkunftszeile ergänzen: „Ab Büro um 12:34“ bzw. „Ab aktuellem Ort um 12:34“. Gilt für mittlere/kleine Widgets und Popover. Bedeutung unverändert: Startzeit am Ursprung inklusive Fußweg für dieselbe Verbindung. Auto behält Herkunft ohne Abfahrtszeit. Bei veralteter Zeit „Ab Büro · Zeit veraltet“, ohne scheinbar nutzbare Uhrzeit. Bei fehlender gültiger Zeit „Ab Büro · Zeit nicht verfügbar“. Lange Herkunftsbezeichnungen bei der Umsetzung kürzen, die Uhrzeit vollständig erhalten. Frühere separate Losgehzeilen sind überholt.
+[Aktuelle Detailstudie](commuter-transit-departure-02.png) · [Gesamtmock](commuter-consolidated-14.png).
+
+Aktualisierung nach Brief 1.5 und Winstons Abschluss: Fehler mit letztem Erfolg und dessen eigenem Zeitstempel gemäß SC-9, gemischte Zustände, Fehler ohne Vorwert und neuer Wert ohne Trend ergänzt. Aktuelle konsolidierte Regeln und überholte Zwischenstände werden durch [Mock-11-Referenz](current-mock.md) aufgelöst. ÖPNV-Dauer in dieser Iteration ab Startzeit, als Designentscheidung ausdrücklich ausgewiesen. [Fehlerstudie](commuter-errors-14.png).
+
+Zielverwaltung: Bearbeiten/Entfernen als gleichrangige neutrale Stift-/Papierkorb-Icons, mit Tooltips und zugänglichen Namen; Löschbestätigung bleibt beschriftet. Details in der [aktuellen Referenz](current-mock.md#zielverwaltung-iconaktionen).
+
+## Begriffe: Strecke und Zielort
+Nutzerkorrektur: Die gespeicherte Kombination aus Startort, Zielort und Verkehrsmittel heißt „Strecke“. Oberfläche: „Strecken“, „Strecke hinzufügen“, „Strecken bearbeiten …“, „Strecke entfernen“, „Angezeigte Strecken“, „Erste Strecke“ / „Zweite Strecke“, „5 von 5 Strecken“. Tooltip/zugänglicher Name der Iconaktionen: „Strecke bearbeiten: <Name>“ / „Strecke entfernen: <Name>“. Auswahl für die Menüleiste entsprechend „In Menüleiste anzeigen: <Streckenname>“. „Ziel“ bleibt korrekt für den tatsächlichen Zielort im Formular: „Ziel suchen“, „Ziel“, „Anderes Ziel suchen“. Frühere Zielverwaltungs-/Menüleistenziel-Formulierungen in diesen Arbeitsnotizen sind in diesem Sinn überholt; technische Bezeichner und der Product Brief wurden nicht geändert.
+
+## Verbindliche Zielsprache: US English
+Nutzerpräferenz dauerhaft in AGENTS.md festgehalten: Mock-Oberflächen und Präsentationsbeschriftungen in US English (en-US). Gespräch und Arbeitsnotizen können deutsch bleiben. Gespeicherte „Strecke“ heißt „route“, tatsächlicher Zielort „destination“. Aktuelle Mockfassung 14 übersetzt die Oberfläche einschließlich Fehlertexte, Aktionen, Verwaltung und Zeitdarstellung. Echte Ortsnamen und Adressen bleiben erhalten. Frühere deutsche Copy-Beispiele in dieser Dokumentation beschreiben Semantik und sind keine aktuelle UI-Copy. US-Zeitformat im Mock h:mm AM/PM; in der Umsetzung die tatsächliche Locale-/Systempräferenz berücksichtigen.

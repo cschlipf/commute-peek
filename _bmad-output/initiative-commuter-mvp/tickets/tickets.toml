@@ -1,0 +1,9 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Letzten erfolgreichen Wert bei Fehlern nachvollziehbar erhalten"
+file = "story-last-success-and-error.md"
+covers = ["CAP-2"]
+after = []
+refine = true
+hitl = false

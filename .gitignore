@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+*.user.toml
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Xcode user state and build output
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.build/

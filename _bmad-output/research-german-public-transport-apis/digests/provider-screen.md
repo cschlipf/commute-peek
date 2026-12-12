@@ -1,0 +1,15 @@
+# Evidence digest — accessed 2026-12-11
+
+All findings below are documentary, not successful authenticated API tests. Confidence medium unless stated otherwise. Single-publisher findings remain unverified under the research skill's independent-corroboration definition.
+
+- MobiData BW / NVBW, dataset updated 2026-10-27: TRIAS 1.2 XML POST, journey planning, available real-time data, reviewed registration and customer-specific endpoint/authentication. Dataset carries dl-de/by-2-0. https://mobidata-bw.de/dataset/trias
+- NVBW factsheet, 2026-05: coordinates supported as journey endpoints; IncludeEstimatedTimes, IncludeSituationInfo and IgnoreRealtimeData support the proposed rating investigation. Real-time data is conditional on upstream availability. https://mobidata-bw.de/data/MobiData-BW-Factsheet-TRIAS.pdf
+- NVBW terms, 2026-09: free until further notice; requestor key must not be shared; mass access can be limited. Dataset license governs data reuse. https://mobidata-bw.de/data/Nutzungsbedingungen_Trias.pdf
+- State data portal, publication date not clearly established: EFA JSON is easier to integrate but has less standardized responses and more frequent changes; TRIAS is the more stable option. https://www.daten-bw.de/suche/daten/echtzeit-fahrplandaten-opnv-baden-wurttemberg
+- GovData license text, undated: dl-de/by-2-0 permits commercial/non-commercial use subject to attribution and change notices. https://www.govdata.de/dl-de/by-2-0
+- VRS, undated: another German region offers TRIAS with request limits and registration. This supports interface reuse, not nationwide coverage from one endpoint. https://www.vrs.de/fuer-unternehmen/open-data-service
+- HERE, docs updated approximately 2026-09: transit journeys, departures, stations, walking and transfers; live data varies geographically. Current public pricing page did not expose a usable numeric quota to this run. https://docs.here.com/transit/reference/introduction-for-the-public-transit-api-v8 ; https://www.here.com/get-started/pricing
+- Google, undated current docs: transit routing exists. Inspected REST response does not give a clear paired planned-versus-predicted arrival baseline; suitability for a reliable delay rating remains unconfirmed. https://developers.google.com/maps/documentation/routes/transit-route ; https://developers.google.com/maps/documentation/routes/reference/rest/v2/TopLevel/computeRoutes
+- Transitous, undated current policy: open-source, non-commercial, light resource use only; automated requests require coordination, as does high request volume. Disqualifies it as an unrestricted default for possible commercial distribution. https://transitous.org/api/
+
+Leads not resolved: authenticated Stuttgart bus/U-Bahn/S-Bahn results; cancellations and lost connections in actual responses; nationwide live coverage; permitted five-minute polling at distribution scale; direct-client credentials vs backend. Current MobiData dataset page omits EFA JSON despite an older state portal entry offering it. Prefer TRIAS but ask provider before implementation.
