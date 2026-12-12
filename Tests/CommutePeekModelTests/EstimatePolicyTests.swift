@@ -28,6 +28,17 @@ final class EstimatePolicyTests: XCTestCase {
             }
         }
     }
+    func testPriorSampleAgeUsesEvaluationTimeIncludingProviderLatency() {
+        for elapsed in [2100.0, 2100.001, 2120] {
+            var window = TrendWindow()
+            for offset in [0.0, 500, 1000, 1500, 1800] {
+                _ = window.accept(duration: 1000, requestedAt: t.addingTimeInterval(offset), now: t.addingTimeInterval(offset), basis: .driving, origin: nil)
+            }
+            let trend = window.accept(duration: 1000, requestedAt: t.addingTimeInterval(2080), now: t.addingTimeInterval(elapsed), basis: .driving, origin: nil)
+            XCTAssertEqual(trend, elapsed == 2100 ? .stable : nil)
+            XCTAssertEqual(window.count, elapsed == 2100 ? 5 : 1)
+        }
+    }
     func testGapAgeAndTimestampReset() {
         for age in [2100.0, 2100.001] {
             var w = TrendWindow()

@@ -73,6 +73,7 @@ import Observation
                 guard valid(route, revision) else { continue }
                 if case .currentLocation = route.origin, let prior = captured[route.id], EstimatePolicy.distance(prior, origin) > 250 {
                     results[route.id]?.expireSuccess(); captured[route.id] = nil
+                    publish()
                 }
                 let estimateTask = Task { try await self.provider.estimate(route: route, origin: origin, requestedAt: start) }
                 activeID = route.id; cancelActive = { estimateTask.cancel() }

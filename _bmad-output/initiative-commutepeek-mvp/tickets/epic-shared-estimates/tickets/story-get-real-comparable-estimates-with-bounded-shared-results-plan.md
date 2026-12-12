@@ -3,14 +3,14 @@ title: Get real comparable estimates with bounded shared results
 type: feature
 ticket: 2
 created: 2026-12-12
-status: in-progress
+status: built
 baseline_revision: '076551326ae222400b9be48e59e6021c42e056ea'
 route: full
 route_source: auto
 risk: medium
 review: quick
 review_source: pinned
-lenses_ran: []
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
  - AGENTS.md
@@ -89,6 +89,19 @@ context:
 
 ## Review Triage Log
 
+### Independent quick review and primary audit — 12 December 2026
+
+The independent quick reviewer read the baseline diff and governing requirements. Each finding was checked against the producer/reader flow. All were implementation corrections resolved without changing frozen intent or adding public API.
+
+| Finding | Verdict | Route | Evidence / resolution |
+|---|---|---|---|
+| Reviewer: movement invalidation reaches snapshot only after provider completion | medium | patch | Verified retained shared success stayed current during the awaited request. Publish immediately after movement invalidation; regression inspects the publication inside the subsequent provider call. |
+| Reviewer: sample age excludes provider latency | medium | patch | Verified oldest sample age used request start rather than evaluation time. Use evaluation time for the 2100s limit; test equality/just beyond and 20s latency. |
+| Primary: obsolete reader deletes new-session snapshot | medium | patch | A session mismatch called purge on the authoritative file. Reject mismatch without writing/deleting; preserve exact bytes in regression. |
+| Primary: reader cleanup can race newer publication | medium | patch | Read/decode followed by uncoordinated write/delete could replace a new host snapshot. Coordinate complete read/modify/write, publish and purge using private non-nested NSFileCoordinator transactions. Regressions cover newer same-session and new-session publication. |
+| Primary: host death during first request leaves loading forever | medium | patch | No-success loading had no bound. Validated projections suppress loading after existing 600s snapshot freshness; cleanup preserves original publication time. Boundary and cleanup tests pass. |
+
+
 ## Design Notes
 
 Use one serialized authoritative producer with injectable protocols and clock; a generation/revision fence must survive asynchronous yields. Cancel on invalidation/shutdown and ignore callbacks even if an adapter ignores cancellation. Bounded adapter timeouts prevent one route from hanging the queue. Do not issue a burst of repeated retries; expose throttling honestly and keep the normal target.
@@ -114,3 +127,19 @@ Review/matrix audit: exact time, trend, transit, movement, session, isolation an
 Verification: `swift test` passed 18 XCTest cases plus all11 existing Swift Testing model tests. `swift build -c release`, `scripts/build-app.sh`, strict/deep codesign verification and `git diff --check` passed. Native public Stuttgart Hauptbahnhof→Flughafen sequential car/transit diagnostic succeeded; only success flags recorded, no ETA history. Launched packaged app, observed running executable and schema1/session/zero-route snapshot, requested normal quit and verified snapshot removal. No runtime location prompts accepted or system network/location settings changed.
 
 A System Events process-name inspection produced no output and was terminated as stuck; process/snapshot inspection supplied bounded lifecycle evidence instead. No visual, native permission, real five-configured-route, sleep/wake, outage or daily-use acceptance is claimed. No server/watchers remain. Apple applicability/display/cache permission remains unresolved under legal deferral. Native glance consumers and App Group integration remain later scope.
+
+### Final verification and matrix audit — 12 December 2026
+
+Primary-agent full verification after review patches: 23 XCTest cases plus all 11 existing Swift Testing model tests passed (34 total). Existing accepted result tests remain unchanged. Release build/package, strict/deep codesign verification and whitespace check passed. The original implementation is locally committed; review fixes and this record are committed separately. No push.
+
+| Matrix row | Executed passing evidence |
+|---|---|
+| Producer / fixed-current isolation | `testFiveSequentialIsolationFailureRecoveryExpiryAndRestart`, `testTechnicalReliabilityBounds`; timer/wake integration inspected, real five-configured-route and wake trials remain unverified |
+| Success/error/recovery and obsolete callbacks | `testFiveSequentialIsolationFailureRecoveryExpiryAndRestart`, `testRenameReorderEditDeleteFenceAndPublicationFailure`, `testShutdownRejectsCallbackAndRemovesPayload`, unchanged accepted result suite |
+| Exact time bounds | `testTimeBoundsFailClosed`, `testReaderSessionFreshnessExpiryPastDepartureAndPurge`, failure/recovery producer test |
+| Transit same-response basis | `testTransitSameResponseAndMissingDeparture`, unchanged departure-boundary test; one public native driving/transit connection succeeded, not broad coverage |
+| Trend window | `testFivePriorUnroundedAndTolerance`, `testGapAgeAndTimestampReset`, `testPriorSampleAgeUsesEvaluationTimeIncludingProviderLatency`, `testFixedAnchorAccumulatedMovementAndStaleBasisReset` |
+| Movement and unknown origin | `testFixedAnchorAccumulatedMovementAndStaleBasisReset`, `testUnknownThenMovementInvalidatesBeforeFailedProvider`, `testMovedOriginIsPublishedBeforeSuspendedProviderCompletes` |
+| Sharing/session/expiry/concurrency | `testReaderSessionFreshnessExpiryPastDepartureAndPurge`, `testCoordinatedConcurrentPublicationSurvivesOldSessionCleanup`, `testHostAbsentInitialLoadingExpiresAtSnapshotFreshnessBoundary`, `testExpiryCleanupDoesNotRenewLoadingFreshness`, shutdown/publication-error producer tests |
+
+Remaining evidence limits: native permission/recovery prompts, a real five-configured-route scheduler, actual sleep/wake/outage regressions and visual/accessibility interactions were not established by these synthetic checks. Native launch/normal-quit snapshot lifecycle and a bounded public-route native diagnostic were observed by the implementer. Apple display/cache permission remains deferred, not cleared. Native surfaces belong to 4.1/4.2; built is not user acceptance.

@@ -40,32 +40,59 @@ public struct ResultSnapshot: Codable, Sendable {
     public func validated(session expected: UUID, at now: Date) -> [SnapshotRoute]? {
         guard version == 1, session == expected, EstimatePolicy.age(publishedAt, at: now) != nil,
               routes.count <= 5, Set(routes.map(\.routeID)).count == routes.count else { return nil }
-        return routes
+        return routes.map { route in
+            var projection = route
+            if !EstimatePolicy.fresh(publishedAt, at: now) { projection.isLoading = false }
+            return projection
+        }
     }
 }
 @MainActor public protocol SnapshotPublishing { func publish(_ snapshot: ResultSnapshot) throws; func purge() throws }
 @MainActor public struct FileResultSnapshots: SnapshotPublishing {
     public let url: URL
     public init(url: URL = URL.cachesDirectory.appending(path: "CommutePeek/results.json")) { self.url = url }
-    public func publish(_ snapshot: ResultSnapshot) throws {
-        let directory = url.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var excluded = directory; var values = URLResourceValues(); values.isExcludedFromBackup = true
+    // Use one exclusive coordinated access for the entire read/modify/write transaction.
+    // Helpers below never coordinate recursively.
+    private func coordinated<T>(_ body: (URL) throws -> T) throws -> T {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+        var coordinationError: NSError?
+        var result: Result<T, Error>?
+        coordinator.coordinate(writingItemAt: url, options: .forMerging, error: &coordinationError) { coordinatedURL in
+            result = Result { try body(coordinatedURL) }
+        }
+        if let coordinationError { throw coordinationError }
+        guard let result else { throw CocoaError(.fileWriteUnknown) }
+        return try result.get()
+    }
+    private func write(_ snapshot: ResultSnapshot, to target: URL) throws {
+        var excluded = target.deletingLastPathComponent()
+        var values = URLResourceValues(); values.isExcludedFromBackup = true
         try excluded.setResourceValues(values)
-        try JSONEncoder().encode(snapshot).write(to: url, options: .atomic)
-        excluded = url; try excluded.setResourceValues(values)
+        try JSONEncoder().encode(snapshot).write(to: target, options: .atomic)
+        excluded = target; try excluded.setResourceValues(values)
+    }
+    private func remove(_ target: URL) throws {
+        if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
+    }
+    public func publish(_ snapshot: ResultSnapshot) throws {
+        try coordinated { try write(snapshot, to: $0) }
     }
     public func read(session: UUID, at now: Date) throws -> [SnapshotRoute]? {
-        let snapshot: ResultSnapshot
-        do { snapshot = try JSONDecoder().decode(ResultSnapshot.self, from: Data(contentsOf: url)) }
-        catch { try purge(); throw error }
-        guard var routes = snapshot.validated(session: session, at: now) else { try purge(); return nil }
-        var changed = false
-        for index in routes.indices where routes[index].success != nil && routes[index].presentation(at: now).duration == nil {
-            routes[index].success = nil; routes[index].expiresAt = nil; changed = true
+        try coordinated { target in
+            let snapshot: ResultSnapshot
+            do { snapshot = try JSONDecoder().decode(ResultSnapshot.self, from: Data(contentsOf: target)) }
+            catch { try remove(target); throw error }
+            // An obsolete reader must never mutate another producer session.
+            guard snapshot.session == session else { return nil }
+            guard var routes = snapshot.validated(session: session, at: now) else { try remove(target); return nil }
+            var changed = zip(routes, snapshot.routes).contains { $0.isLoading != $1.isLoading }
+            for index in routes.indices where routes[index].success != nil && routes[index].presentation(at: now).duration == nil {
+                routes[index].success = nil; routes[index].expiresAt = nil; changed = true
+            }
+            if changed { try write(ResultSnapshot(session: session, publishedAt: snapshot.publishedAt, routes: routes), to: target) }
+            return routes
         }
-        if changed { try publish(ResultSnapshot(session: session, publishedAt: now, routes: routes)) }
-        return routes
     }
-    public func purge() throws { if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) } }
+    public func purge() throws { try coordinated { try remove($0) } }
 }

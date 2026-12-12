@@ -70,6 +70,22 @@ import XCTest
         XCTAssertTrue(producer.results.isEmpty)
         XCTAssertEqual(disk.purges, 2)
     }
+    func testMovedOriginIsPublishedBeforeSuspendedProviderCompletes() async {
+        let provider = TestProvider(), location = TestLocation(), disk = TestPublisher()
+        let producer = EstimateProducer(provider: provider, location: location, publisher: disk, clock: { self.t })
+        producer.configure([route(1, current: true)])
+        await producer.refresh()
+        XCTAssertNotNil(disk.snapshots.last!.routes[0].success)
+        location.place.latitude = 1
+        var inspectedDuringCall = false
+        provider.hook = {
+            inspectedDuringCall = true
+            XCTAssertNil(disk.snapshots.last!.routes[0].success)
+            XCTAssertTrue(disk.snapshots.last!.routes[0].isLoading)
+        }
+        await producer.refresh()
+        XCTAssertTrue(inspectedDuringCall)
+    }
     func testUnknownThenMovementInvalidatesBeforeFailedProvider() async {
         let p = TestProvider(), l = TestLocation(), disk = TestPublisher(); var now = t
         let producer = EstimateProducer(provider: p, location: l, publisher: disk, clock: { now })

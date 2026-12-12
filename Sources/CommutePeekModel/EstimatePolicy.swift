@@ -48,7 +48,7 @@ public struct TrendWindow: Sendable {
     public mutating func accept(duration: Double, requestedAt: Date, now: Date, basis: DurationBasis, origin: SelectedPlace?) -> Trend? {
         guard duration.isFinite, duration >= 0, EstimatePolicy.fresh(requestedAt, at: now) else { reset(); return nil }
         if self.basis != basis || samples.last.map({ requestedAt <= $0.time || requestedAt.timeIntervalSince($0.time) > 600 }) == true ||
-            samples.first.map({ requestedAt.timeIntervalSince($0.time) > 2100 }) == true ||
+            samples.first.map({ now.timeIntervalSince($0.time) > 2100 }) == true ||
             (anchor != nil && origin == nil) || (anchor.flatMap { a in origin.map { EstimatePolicy.distance(a, $0) > 250 } } ?? false) { reset() }
         self.basis = basis
         if anchor == nil { anchor = origin }
