@@ -51,6 +51,12 @@ No numerical usability, accuracy or reliability targets agreed. Preserve SC-1 th
 - Retain only a comparable last success on error, visibly non-current with its own timestamp; suppress trend/actionable departure and isolate other routes. Denied location offers Open Location Settings / Edit Route; temporary unavailability offers Try Again / Edit Route. Saving remains possible without location; fixed-origin routes remain independent.
 - Transit duration = same-response arrival minus origin departure, not arrival minus request. Both surfaces and all trend samples share that basis; changing basis resets comparison. Missing departure permits only an independently valid trip duration, never a request-to-arrival fallback.
 
+## Resolved product policies
+
+The [brief’s resolved MVP policies](../brief-commutepeek/brief-commutepeek.md#resolved-mvp-policies--12-december-2026) are the authoritative boundary contract for freshness, retention, trend resets, origin comparability, session restart and temporary sharing. John selected these defaults under the user's request to resolve the questions; no implementation is started.
+
+Verification must cover the exact 10-minute freshness, 30-minute retention, 35-minute sample age, 10-minute gap and 250m movement boundaries, unknown origin, repeated failures without expiry extension, new-session rejection and expiration while the host is absent. Product values are now decided; real route coverage, native behavior and daily-use acceptance remain validation tasks. The brief records the checked Apple terms and remaining applicability/display permission uncertainty; legal review remains deferred, without asserting clearance.
+
 ## Boundaries
 Personal macOS use first; no public distribution, iOS port, alternative providers, learned long-term baseline, delay/cancellation rating or embedded navigation. BL-1 iOS remains later backlog. Do not start a launch or legal review implicitly.
 
@@ -64,9 +70,9 @@ Personal macOS use first; no public distribution, iOS port, alternative provider
 - Decision: Legal assessment remains explicitly deferred; no legal exception or launch clearance established.
 - Assumption: Personal use remains the first delivery; distribution is later.
 - Decision: Mock 15 widget sizes, independent selection, five-route popover, star switching, deletion fallback and accessible persistent reordering are accepted; native behavior still requires validation.
-- Open question: Confirm final trend age/gap/distance thresholds; spike35min/10min/250m remain provisional.
-- Open question: Set result freshness thresholds and Apple temporary-data policy; legal assessment remains deferred.
-- Open question: Set retention/reset behavior for a last successful current-origin estimate after movement and across restart; do not invent a TTL.
+- Decision: Adopt five prior in-memory samples, maximum age35min, reset for gaps>10min and movement>250m from the fixed comparison anchor; the brief defines boundary behavior.
+- Decision: Fresh through10min; non-current immediately on failure; last success expires at30min. Temporary sharing is bounded and backup-excluded; no result/history reuse after host relaunch. Apple permission remains an external dependency, not a TTL-based clearance.
+- Decision: Movement>250m from the captured last-success origin invalidates that value; unknown origin permits only a labelled non-current previous value before expiry. Restart preserves configuration/selections only. See the brief for full rules.
 
 - Decision: 2026-12-12 Story1 is a model-only verification contract for the result/error part of CAP-2, explicitly requested by the user. Other capabilities remain unsliced; this is not a complete initiative breakdown.
 

@@ -1,7 +1,7 @@
 ---
 title: CommutePeek — Product Brief
 template: brief
-version: 1.6.0
+version: 1.7.0
 status: draft
 created: 2026-12-11
 updated: 2026-12-12
@@ -49,11 +49,11 @@ The MVP includes a stock-style directional indicator per destination: ↑ travel
 
 Compare the current successful estimate with the arithmetic mean of the five preceding valid, comparable estimates; exclude the current estimate from that mean. Let B be that mean and Δ the current estimate minus B. Use a tolerance T = max(120 seconds, 0.05 × B): ↑ when Δ > T, ↓ when Δ < −T, otherwise →. Calculate from unrounded durations, not displayed minutes. For transit, use arrival minus origin departure for the same connection in both the current value and all five preceding values; never mix request-to-arrival samples with departure-to-arrival samples. Reset the comparison if its duration basis changes. At regular five-minute updates, the five preceding observations span approximately the last 25 minutes relative to the current observation; use actual timestamps when intervals vary.
 
-Show no indicator until five preceding valid, comparable estimates are available. Reset the comparison after a destination, transport mode or meaningful origin change, and after a long gap. The maximum comparison age, definition of a long gap and origin-distance threshold remain for feasibility/design. Both surfaces use the same comparison result and timestamp. The average reduces isolated fluctuations but responds more slowly to a reversal.
+Show no indicator until five preceding valid, comparable estimates are available. Reset the comparison after a destination, transport mode or meaningful origin change, and after a long gap. Use the freshness, comparison and movement rules in the resolved MVP policies below. Both surfaces use the same comparison result and timestamp. The average reduces isolated fluctuations but responds more slowly to a reversal.
 
 Keep only the short-lived comparison data necessary for this feature; no month-long baseline or additional provider. Confirm the applicable Apple terms for temporary retention before implementation. Missing or stale data must not produce a “stable” arrow.
 
-The user selects car or public transport separately for each destination. Each destination has its own optional fixed origin. If that origin is empty, the default is the Mac’s current location. Saving a route does not require available location. Denied access offers “Open Location Settings” / “Edit Route”; temporary unavailability offers “Try Again” / “Edit Route”. Initial permission requests use the native system flow when the user chooses current location; the app cannot grant permission itself. Routes with a fixed origin continue working. A previous estimate is retained only while the route remains comparable under the eventual moving-origin policy.
+The user selects car or public transport separately for each destination. Each destination has its own optional fixed origin. If that origin is empty, the default is the Mac’s current location. Saving a route does not require available location. Denied access offers “Open Location Settings” / “Edit Route”; temporary unavailability offers “Try Again” / “Edit Route”. Initial permission requests use the native system flow when the user chooses current location; the app cannot grant permission itself. Routes with a fixed origin continue working. A previous estimate is retained only while the route remains comparable under the resolved moving-origin policy below.
 
 For public transport destinations, also display “Leave at …” for the selected connection. This is the time to leave the configured origin (or current location), including the walk to the first stop; it is not merely the vehicle’s departure time. Keep that time paired with the same connection as the displayed travel estimate. The user still decides whether to take that connection. A later refresh may select a different connection and must update both values together.
 
@@ -90,11 +90,11 @@ Initially, the user on their own Mac in greater Stuttgart, watching journeys by 
 
 ## Success criteria
 
-Proposed checks for the first working version, pending user confirmation:
+Validation checks for the first working version; numerical policy boundaries are fixed below. Actual route coverage and usefulness still require observed evaluation:
 
 - **SC-1 — Useful glance:** The user can identify each saved destination, its mode, current duration, recent trend and data availability from the desktop widget or menu bar popover.
 - **SC-2 — Simple setup:** Car and public transport estimates can be used without creating TomTom/MobiData accounts, entering provider keys or operating a routing backend.
-- **SC-6 — Everyday usefulness:** [PROPOSAL: After trying the two usual destinations in daily use, the user judges whether Apple-only estimates are sufficient before adding another provider or a rating.]
+- **SC-6 — Everyday usefulness:** After trying the two usual routes in daily use, the user judges whether Apple-only estimates are sufficient before adding another provider or a rating. Record failures and unsupported connections; do not infer acceptance from the spike.
 - **SC-3 — Honest freshness:** Unavailable or stale estimates remain distinguishable from current results. Do not promise verified transit punctuality, cancellations or live prediction completeness from an ETA alone.
 - **SC-9 — Failure with last success:** A failed refresh displays its error alongside the last successful duration for the same journey and its successful timestamp, clearly marked non-current. Without a prior success show unavailable only; do not present a trend or expired departure as current.
 - **SC-4 — Working handoff:** Selecting an entry opens Apple Maps directions with the intended endpoints and mode.
@@ -120,7 +120,7 @@ No numerical accuracy, usability-time or reliability target has been agreed. The
 | Journey details | Open Apple Maps with the chosen journey endpoints and mode. |
 | Geography and cost | Greater Stuttgart first; free service access and simple operation. A paid Apple Developer Program membership is explicitly excluded by the user. Wider Germany is a later expansion goal. |
 
-Later: cycling and walking, expansion to other German regions and possible public distribution. Long-term travel-time collection and a time-dependent normal-traffic rating are excluded from the MVP. Only short-lived comparison data for the recent-trend indicator is in scope; do not collect a historical baseline in the background. [PROPOSAL: Keep embedded navigation, accounts, cloud sync and notifications outside the first version unless a concrete need emerges.]
+Later: cycling and walking, expansion to other German regions and possible public distribution. Long-term travel-time collection and a time-dependent normal-traffic rating are excluded from the MVP. Only short-lived comparison data for the recent-trend indicator is in scope; do not collect a historical baseline in the background. Embedded navigation, accounts, cloud sync and notifications are outside this MVP; reconsider only through an explicit scope change.
 
 Provider direction: native Apple MapKit for both modes. The app calls Apple services directly; no custom routing backend or third-party provider-key onboarding is planned. Validate actual estimates, throttling and shared widget/menu bar behavior before committing to implementation. Apple-only does not imply offline routing or guaranteed five-minute desktop refresh.
 
@@ -134,17 +134,28 @@ If the Stuttgart version proves useful, extend the same minimal experience to ot
 
 - **BL-1 — iOS-Portierung:** Das CommutePeek-Widget auf iOS portieren. Spätere Erweiterung, ausdrücklich außerhalb des macOS-MVP. Formfaktor, Funktionsumfang und technische Machbarkeit werden erst bei Aufnahme der Arbeit geklärt. Vom Nutzer am 2026-12-12 aufgenommen.
 
-## Open questions
+## Resolved MVP policies — 12 December 2026
 
-| Question | Who resolves it / when |
+John selected these bounded product defaults under the user's instruction to resolve the open questions. These are engineering/product decisions, not measured reliability guarantees or Apple-approved retention periods. Revisit only when verification shows a concrete problem.
+
+| Policy | Decision and boundary |
 |---|---|
-| What maximum comparison age and gap length apply, and when must an origin change reset the trend? | Design/technical validation before implementing the indicator. |
-| What freshness and last-success retention lifetime apply, when does movement invalidate a current-origin result, and are results retained across restart? | User/product and technical specialists before dependent producer/storage integration; no TTL is approved. |
-| What Apple temporary-data retention/display policy applies? | Explicitly deferred by the user; no legal clearance is asserted. |
-| Are Apple car/transit estimates, throttling and supported journeys sufficient for the two usual destinations? Does transit ETA expose a useful time to leave the origin, including walking access, for the same connection? | Technical feasibility check followed by user evaluation. |
+| Freshness | Age is measured from the successful request start, never completion or the latest failed attempt. Current through exactly 10 minutes; stale after 10 minutes. A failed latest attempt makes the retained value non-current immediately. Negative age/invalid timestamps are not fresh. Transit departure is actionable only while the result is current and the departure has not passed. |
+| Previous-success lifetime | Keep one last comparable success per route for less than 30 minutes from its request start. At age 30 minutes remove its duration, departure and trend from the displayable/shared result; show unavailable if no replacement exists. Repeated failures do not extend the deadline. Replacement, route deletion or invalidation removes it earlier. |
+| Trend window | Compare with exactly five preceding valid comparable samples, excluding current. Store at most five prior samples per route in host memory only; samples at most 35 minutes old qualify. A consecutive request-start gap greater than 10 minutes, non-increasing timestamp, failed/invalid sample or stale state resets warmup. Exactly 10-minute gaps and 35-minute ages are allowed. Keep max(120 seconds, 5% of prior mean) tolerance; equality is stable. |
+| Meaningful origin change | Destination/mode/fixed-origin edits, switching fixed/current origin, or duration-basis changes invalidate the previous success and trend. Cosmetic name/order/selection edits do not. For current origin, compare a new valid fix with the last success's captured origin for value retention; movement greater than 250m invalidates that success. Compare with a fixed warmup anchor for trend; movement greater than 250m resets warmup, so small steps cannot accumulate unnoticed. Exactly 250m remains comparable. Coordinates/anchors remain in host memory. |
+| Unknown current origin | Denied, unavailable or insufficiently reliable location cannot establish comparability. Retain the prior success only as explicitly non-current, with its captured-origin context, until the 30-minute deadline; hide trend/departure and offer the appropriate recovery action. Do not silently relabel it as an estimate from the present location. On the next valid fix apply the 250m rule before reuse. No continuous location tracking is added. |
+| Restart | Persist saved configuration, order and explicit selections. Start a new producer session on host relaunch; discard previous results, attempt state, location anchors and comparison history and request fresh results. Widgets must reject snapshots from prior sessions once the new session is published. With the host absent, existing widget data ages under the same 10/30-minute rules; host death cannot be detected instantly. |
+| Temporary sharing | Share only the minimal per-route last success/latest attempt and derived presentation fields through one atomically replaced local snapshot, with session/version identity and explicit expiry. No raw comparison buffer, captured current coordinates, route geometry, history, cloud sync, analytics or result backups. Exclude the temporary result store from backup. Purge on replacement/invalidation, expiry, route deletion, normal quit and relaunch. While all processes are suspended/dead, physical deletion cannot be guaranteed at the deadline: delete at next execution and reject expired data on every read. Widget transitions are requested, not guaranteed punctual renders. |
+
+## External dependencies and validation
+
+- **Apple terms:** Product storage policy is defined above, but permission is not established by its short TTL. The [Xcode/SDK agreement §2.11](https://images.apple.com/legal/sla/docs/xcode.pdf) and [Program agreement Attachment 6 §§2.4–2.5](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/) were checked on 12 December 2026. They limit Map Data caching to specified temporary uses without a numeric safe harbor; the Program agreement also requires a corresponding Apple map when surfacing Map Data. Which accepted agreement governs this setup and whether text-only ETA display/shared trend data are permitted remain unverified. Keep the user's legal deferral explicit; do not claim clearance, change providers/layout or contact Apple automatically. Resolve applicability/obtain clarification before relying on these permissions for a supported release; if unresolved when affected integration is considered, surface the dependency rather than treating this document as permission.
+- **Coverage/usefulness:** Keep Apple-only personal macOS scope. Validate the two actual usual routes, including relevant transit access/transfers, plus the five-route scheduler and regression scenarios. Record unsupported cases and seek a product decision if a core route fails; do not invent a successful result or add a provider. Daily-use acceptance belongs to the user after a working build. These are evidence tasks, not unresolved design choices.
+- **Implementation status:** This policy resolution updates documents only. No product implementation, install, runtime permission change or external message is authorized or started.
 
 ## Feasibility close — 12 December 2026
 
 The core spike objectives are complete with bounded evidence: native car/transit estimates, free Personal Team sharing, actual desktop updates, expiry, sleep/wake recovery, location allowed/denied/re-enabled, and real network outage with automatic recovery. Trend boundaries and five-entry capacity were tested synthetically; one actual desktop transit departure was compared with Maps walking access. See [MVP transition plan](../initiative-commutepeek-mvp/mvp-implementation-plan.md) for evidence and residual checks. This is not a production-readiness or reliability certification. The legal/display/cache question remains deferred by explicit user direction, not a confirmed exception.
 
-Next: prepare the ordered MVP slices against accepted mock 15 and resolve remaining policies before dependent work. The result/error model story has approved requirements and verification, but implementation is not authorized by this document update. No implementation is started; accepted design decisions do not settle the remaining policies or validate native behavior.
+Next: prepare the ordered MVP slices against accepted mock 15 and apply the resolved policies and track the external dependencies before dependent work. The result/error model story has approved requirements and verification, but implementation is not authorized by this document update. No implementation is started; the policies above settle product defaults but do not validate native behavior or establish legal permission.
