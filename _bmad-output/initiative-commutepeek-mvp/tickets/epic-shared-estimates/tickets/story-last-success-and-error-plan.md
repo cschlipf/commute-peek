@@ -3,7 +3,7 @@ title: Shared result and error model
 type: feature
 ticket: 1
 created: 2026-12-12
-status: built
+status: done
 baseline_revision: '98035b51e51ccb35d395ed4956a5c22520c52231'
 route: full
 route_source: pinned
@@ -158,3 +158,7 @@ Review against every original story verification row and confirm that spike/desi
 | Independent success and attempt timestamps | successRequestTimestampIsIndependentOfAttemptTimestamp |
 
 Built is an implementation/review result, not user acceptance or product integration. No install or provider request was performed.
+
+### User acceptance — 12 December 2026
+
+The user accepted the remaining walkthrough with “Looks good. Let's finish the walkthrough and proceed with refining story 2.1.” Story3.1 is done. Walkthrough notes remain uncommitted by explicit request.
