@@ -16,7 +16,7 @@ typography:
 spacing:
   inset: '16px'
 ---
-Aktuelle konsolidierte Referenz: [Mock 14](current-mock.md) mit [Gesamtansicht](commutepeek-consolidated-14.png). Frühere Abschnitte dokumentieren Zwischenstände; die aktuelle Referenz hat bei Widersprüchen Vorrang.
+Aktuelle konsolidierte Referenz: [Mock 15](current-mock.md) mit [Gesamtansicht](commutepeek-consolidated-15.png). Frühere Abschnitte dokumentieren Zwischenstände; die aktuelle Referenz hat bei Widersprüchen Vorrang.
 
 # CommutePeek
 
@@ -64,9 +64,9 @@ Aktuelle Farbregel ersetzt die frühere generell neutrale Trendgestaltung: Auto 
 
 ## ÖPNV: Startort und Zeit in einer Zeile
 Nutzerkorrektur: Keine eigene „Losgehen um …“-Zeile. Stattdessen die Herkunftszeile ergänzen: „Ab Büro um 12:34“ bzw. „Ab aktuellem Ort um 12:34“. Gilt für mittlere/kleine Widgets und Popover. Bedeutung unverändert: Startzeit am Ursprung inklusive Fußweg für dieselbe Verbindung. Auto behält Herkunft ohne Abfahrtszeit. Bei veralteter Zeit „Ab Büro · Zeit veraltet“, ohne scheinbar nutzbare Uhrzeit. Bei fehlender gültiger Zeit „Ab Büro · Zeit nicht verfügbar“. Lange Herkunftsbezeichnungen bei der Umsetzung kürzen, die Uhrzeit vollständig erhalten. Frühere separate Losgehzeilen sind überholt.
-[Aktuelle Detailstudie](commutepeek-transit-departure-02.png) · [Gesamtmock](commutepeek-consolidated-14.png).
+[Aktuelle Detailstudie](commutepeek-transit-departure-02.png) · [Gesamtmock](commutepeek-consolidated-15.png).
 
-Aktualisierung nach Brief 1.5 und Winstons Abschluss: Fehler mit letztem Erfolg und dessen eigenem Zeitstempel gemäß SC-9, gemischte Zustände, Fehler ohne Vorwert und neuer Wert ohne Trend ergänzt. Aktuelle konsolidierte Regeln und überholte Zwischenstände werden durch [Mock-11-Referenz](current-mock.md) aufgelöst. ÖPNV-Dauer in dieser Iteration ab Startzeit, als Designentscheidung ausdrücklich ausgewiesen. [Fehlerstudie](commutepeek-errors-14.png).
+Aktualisierung nach Brief 1.5 und Winstons Abschluss: Fehler mit letztem Erfolg und dessen eigenem Zeitstempel gemäß SC-9, gemischte Zustände, Fehler ohne Vorwert und neuer Wert ohne Trend ergänzt. Aktuelle konsolidierte Regeln und überholte Zwischenstände werden durch [Mock-11-Referenz](current-mock.md) aufgelöst. ÖPNV-Dauer in dieser Iteration ab Startzeit, als Designentscheidung ausdrücklich ausgewiesen. [Fehlerstudie](commutepeek-errors-15.png).
 
 Zielverwaltung: Bearbeiten/Entfernen als gleichrangige neutrale Stift-/Papierkorb-Icons, mit Tooltips und zugänglichen Namen; Löschbestätigung bleibt beschriftet. Details in der [aktuellen Referenz](current-mock.md#zielverwaltung-iconaktionen).
 
@@ -75,3 +75,5 @@ Nutzerkorrektur: Die gespeicherte Kombination aus Startort, Zielort und Verkehrs
 
 ## Verbindliche Zielsprache: US English
 Nutzerpräferenz dauerhaft in AGENTS.md festgehalten: Mock-Oberflächen und Präsentationsbeschriftungen in US English (en-US). Gespräch und Arbeitsnotizen können deutsch bleiben. Gespeicherte „Strecke“ heißt „route“, tatsächlicher Zielort „destination“. Aktuelle Mockfassung 14 übersetzt die Oberfläche einschließlich Fehlertexte, Aktionen, Verwaltung und Zeitdarstellung. Echte Ortsnamen und Adressen bleiben erhalten. Frühere deutsche Copy-Beispiele in dieser Dokumentation beschreiben Semantik und sind keine aktuelle UI-Copy. US-Zeitformat im Mock h:mm AM/PM; in der Umsetzung die tatsächliche Locale-/Systempräferenz berücksichtigen.
+
+Confirmed recommendations: transit duration from departure; small1/medium2; menu bar fallback to next saved route; removed widget slot asks for replacement; drag reordering with keyboard equivalents. [Current decisions](current-mock.md#confirmed-decisions--december-12-2026) and [coverage sheet](commutepeek-coverage-15.png).

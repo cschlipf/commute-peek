@@ -1,8 +1,8 @@
-# CommutePeek – konsolidierter Mock 14
+# CommutePeek – konsolidierter Mock 15
 
 Stand: 12. Dezember 2026. Statischer Designentwurf mit Beispieldaten, keine implementierte Oberfläche.
 
-[Gesamtmock](commutepeek-consolidated-14.png) · [Fehler und Randzustände](commutepeek-errors-14.png) · [Renderquelle](render-consolidated-14.swift)
+[Gesamtmock](commutepeek-consolidated-15.png) · [Fehler und Randzustände](commutepeek-errors-15.png) · [Renderquelle](render-consolidated-15.swift)
 
 Quelle: aktueller [Brief 1.5](../brief-commutepeek/brief-commutepeek.md), insbesondere SC-7 bis SC-9, und [MVP-Umsetzungsplan](../initiative-commutepeek-mvp/mvp-implementation-plan.md). Diese Referenz ersetzt frühere widersprüchliche Zwischenstände.
 
@@ -63,3 +63,17 @@ Nutzerkorrektur: Die gespeicherte Kombination aus Startort, Zielort und Verkehrs
 
 ## Verbindliche Zielsprache: US English
 Nutzerpräferenz dauerhaft in AGENTS.md festgehalten: Mock-Oberflächen und Präsentationsbeschriftungen in US English (en-US). Gespräch und Arbeitsnotizen können deutsch bleiben. Gespeicherte „Strecke“ heißt „route“, tatsächlicher Zielort „destination“. Aktuelle Mockfassung 14 übersetzt die Oberfläche einschließlich Fehlertexte, Aktionen, Verwaltung und Zeitdarstellung. Echte Ortsnamen und Adressen bleiben erhalten. Frühere deutsche Copy-Beispiele in dieser Dokumentation beschreiben Semantik und sind keine aktuelle UI-Copy. US-Zeitformat im Mock h:mm AM/PM; in der Umsetzung die tatsächliche Locale-/Systempräferenz berücksichtigen.
+
+## Confirmed decisions — December 12, 2026
+The user accepted Sally’s recommendations. These rules supersede earlier proposal/open labels in this document:
+- Transit duration starts at the displayed origin departure time, including walking access and transfers, excluding initial waiting before departure. Use the same connection for time and duration.
+- Small widget: one route. Medium widget: two independently selected routes. Popover: up to five saved routes. Menu bar: one selected route.
+- Removing the menu bar route selects the next remaining route in saved order, wrapping to the first if needed. No remaining route: app icon and Add Route entry point.
+- Removing a selected widget route prompts for replacement for that slot; no silent replacement. Other valid slots continue working.
+- Saved routes support drag reordering, persisted locally, with accessible Move Up / Move Down alternatives. Reordering does not change the explicitly selected menu bar or widget routes.
+
+[Coverage sheet 15](commutepeek-coverage-15.png) adds first launch, all-five-route popover, permission recovery, drag handles, dark error presentation, monochrome tint study, and long-name handling. Static states only; the tint is illustrative, not an actual system-rendering capture. Names may truncate but departure time and duration remain intact. Full names remain available to assistive technology and tooltips.
+
+Location recovery distinguishes denied permission (Open Location Settings / Edit Route) from temporary unavailability (Try Again / Edit Route); initial permission requests use the native system flow when the user chooses current location. Never imply that the app can grant its own permission. A fixed starting point remains optional; fixed-origin routes remain independent. Prior valid data may be retained only if journey identity remains comparable under the eventual moving-origin policy.
+
+Freshness thresholds, retention lifetime, moving-origin invalidation, restart behavior, and Apple temporary-data policy remain unresolved; acceptance of design recommendations does not settle them. Native layout/keyboard/VoiceOver, real tint behavior, dynamic long strings, and transit coverage still require implementation validation.
