@@ -3,14 +3,14 @@ title: Save and manage usual routes
 type: feature
 ticket: 1
 created: 2026-12-12
-status: in-progress
+status: built
 baseline_revision: '5bdc3272802d4158758929e2fe3087ed07bddab4'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
  - AGENTS.md
@@ -115,11 +115,11 @@ Each clause refines CAP-1 and the accepted route-management flow. No additional 
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `Package.swift`, `Sources/CommutePeekModel/RouteConfiguration.swift`, `Sources/CommutePeekModel/RouteStore.swift`, `Tests/CommutePeekModelTests/RouteStoreTests.swift` — implement/test an end-to-end saved-route transaction and atomic persistence first, then widen to validation, capacity, edit, order, cancellation and failure safety.
-- [ ] `Sources/CommutePeekApp/PlaceSearch.swift`, `Sources/CommutePeekApp/RouteEditor.swift`, `Tests/CommutePeekAppTests/PlaceSearchTests.swift` — inject search service; test progress, results, no matches, retry and stale responses; require concrete selected places and explicit mode.
-- [ ] `Sources/CommutePeekApp/CommutePeekApp.swift`, `Sources/CommutePeekApp/RoutesView.swift` — launch into management; add/edit sheets, named confirmation, drag order and keyboard Move Up/Down; visible errors and retry on unreadable configuration.
-- [ ] `scripts/build-app.sh`, `App/Info.plist`, `README.md` — bundle the product executable as a separate runnable .app; document build/run/storage paths. No paid signing requirement or installation over spike.
-- [ ] `Tests/CommutePeekModelTests/RouteStoreTests.swift`, `Tests/CommutePeekAppTests/RouteDraftTests.swift` — cover every matrix row and approved story verification case, including public consumer events and persisted payload exclusions.
+- [x] `Package.swift`, `Sources/CommutePeekModel/RouteConfiguration.swift`, `Sources/CommutePeekModel/RouteStore.swift`, `Tests/CommutePeekModelTests/RouteStoreTests.swift` — implement/test an end-to-end saved-route transaction and atomic persistence first, then widen to validation, capacity, edit, order, cancellation and failure safety.
+- [x] `Sources/CommutePeekApp/PlaceSearch.swift`, `Sources/CommutePeekApp/RouteEditor.swift`, `Tests/CommutePeekAppTests/PlaceSearchTests.swift` — inject search service; test progress, results, no matches, retry and stale responses; require concrete selected places and explicit mode.
+- [x] `Sources/CommutePeekApp/CommutePeekApp.swift`, `Sources/CommutePeekApp/RoutesView.swift` — launch into management; add/edit sheets, named confirmation, drag order and keyboard Move Up/Down; visible errors and retry on unreadable configuration.
+- [x] `scripts/build-app.sh`, `App/Info.plist`, `README.md` — bundle the product executable as a separate runnable .app; document build/run/storage paths. No paid signing requirement or installation over spike.
+- [x] `Tests/CommutePeekModelTests/RouteStoreTests.swift`, `Tests/CommutePeekAppTests/RouteDraftTests.swift` — cover every matrix row and approved story verification case, including public consumer events and persisted payload exclusions.
 - [ ] This plan — record native smoke/search/restart/capacity/keyboard/drag/accessibility observations separately from synthetic tests; review, fix findings, verify and commit locally. Report any native check that cannot be completed without claiming acceptance.
 
 ## Implementation Notes
@@ -132,6 +132,15 @@ Each clause refines CAP-1 and the accepted route-management flow. No additional 
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Quick review — 12 December 2026
+
+One independent quick lens reviewed the baseline diff and approved requirements. It reported no source defect, and one verification gap:
+
+| Finding | Verdict | Route | Evidence / disposition |
+|---|---|---|---|
+| Required native acceptance observations are missing | medium | defer native verification | Confirmed. Computer Use could launch the app process but returned `cgWindowNotFound` for CommutePeek, Finder and Xcode; it supplied no usable window. This leaves real place selection, native restart, capacity interactions, dragging, keyboard focus and accessibility inspection unverified. Synthetic tests do not satisfy these native checks. No code change can be justified from the unavailable observation alone. |
+
 
 ## Design Notes
 
@@ -156,3 +165,21 @@ Keep destination and fixed-origin search instances independent. Query generation
 ### Plan approval — 12 December 2026
 
 The user approved this plan and requested implementation without further routine approval checkpoints.
+
+### Final verification — 12 December 2026
+
+- Re-ran the full test command after strengthening failure-safety coverage: 18 tests passed (11 existing result tests, five store tests, one draft test and one search-controller test; the result ordering test also has two parameter cases).
+- Added explicit failed edit/reorder checks preserving disk state, in-memory configuration and observer events; read-failure/schema-version/duplicate-ID rejection; fixed-to-current invalidation; unaffected-route isolation; and reorder boundary/no-op checks.
+- Release compilation and `scripts/build-app.sh` passed; `codesign --verify --deep --strict build/CommutePeek.app` passed. No provider, result, widget or spike implementation was modified.
+- Computer Use inventory showed the product process running. Attempts to obtain its window, and windows for Finder/Xcode, returned `cgWindowNotFound`. Native UI verification remains pending; no visual, keyboard, VoiceOver, drag or live-search acceptance is claimed. No location permissions or global settings were changed.
+- The implementation is built, not user-accepted. The remaining unchecked execution task concerns native evidence; code review, synthetic checks, packaging and local recording are complete. No additional product decision is needed to run it.
+
+### Matrix test audit
+
+| Matrix row | Executed passing evidence | Native limit |
+|---|---|---|
+| Search ordering | `testStatesRetryAndObsoleteCompletions` | Real Apple results and keyboard selection pending |
+| Draft validation / INV-5 | `testRequiredFieldsAndOriginsWithoutLocationServices` | Native form operation pending; no location dependency exists in configuration code |
+| Identity and capacity | `testTransactionsIdentityCapacityRestartAndEvents`, `testFailedEditAndReorderKeepDiskStateAndEvents` | Five-route UI, drag and keyboard actions pending |
+| Transaction boundaries | `testFailureSafetyValidationAndDraftIsolation`, `testFailedEditAndReorderKeepDiskStateAndEvents`, `testReadErrorsAndInvalidFilesNeverBecomeEmptyConfiguration`, `testAtomicFileRoundtripAndCorruptionPreserved` | Native cancel/confirmation and visible errors pending |
+| Consumer contract | `testTransactionsIdentityCapacityRestartAndEvents`, `testFailedEditAndReorderKeepDiskStateAndEvents` | No future provider integration claimed |

@@ -22,15 +22,17 @@ final class RouteStoreTests: XCTestCase {
         var route = store.routes[0]; route.name = "Renamed"
         try store.save(route, editing: true)
         XCTAssertEqual(store.routes[0].comparisonVersion, before[0].comparisonVersion)
-        for mutation in 0..<4 {
+        for mutation in 0..<5 {
             let old = store.routes[0]; route = old
             switch mutation {
             case 0: route.mode = .transit
             case 1: route.destination.latitude += 0.01
             case 2: route.origin = .fixed(place)
-            default: route.origin = .fixed(SelectedPlace(name: "Home", address: "Elsewhere", latitude: 49, longitude: 9))
+            case 3: route.origin = .fixed(SelectedPlace(name: "Home", address: "Elsewhere", latitude: 49, longitude: 9))
+            default: route.origin = .currentLocation
             }
             try store.save(route, editing: true)
+            XCTAssertEqual(Array(store.routes.dropFirst()), Array(before.dropFirst()))
             XCTAssertEqual(store.routes[0].id, old.id)
             XCTAssertNotEqual(store.routes[0].comparisonVersion, old.comparisonVersion)
             XCTAssertEqual(events.last, .updated(old: old, new: store.routes[0]))
@@ -78,5 +80,68 @@ final class RouteStoreTests: XCTestCase {
         try Data("bad".utf8).write(to: disk.url)
         let broken = RouteStore(persistence: disk)
         XCTAssertFalse(broken.isLoaded); XCTAssertEqual(try disk.read(), Data("bad".utf8))
+    }
+    @MainActor func testFailedEditAndReorderKeepDiskStateAndEvents() throws {
+        let disk = MemoryPersistence()
+        let store = RouteStore(persistence: disk)
+        let place = SelectedPlace(name: "Library", address: "Stuttgart", latitude: 48, longitude: 9)
+        try store.save(RouteConfiguration(name: "One", destination: place, origin: .currentLocation, mode: .driving))
+        try store.save(RouteConfiguration(name: "Two", destination: place, origin: .fixed(place), mode: .transit))
+        let saved = store.routes
+        let payload = disk.data
+        var events: [RouteChange] = []
+        _ = store.observe { events.append($0) }
+        var draft = saved[0]
+        draft.name = "Discarded"
+        draft.mode = .transit
+        // Editing a value draft, including abandoning it, does not touch the store.
+        XCTAssertEqual(store.routes, saved)
+        disk.failsWrite = true
+        XCTAssertThrowsError(try store.save(draft, editing: true))
+        XCTAssertThrowsError(try store.move(saved[0].id, to: 1))
+        XCTAssertEqual(store.routes, saved)
+        XCTAssertEqual(disk.data, payload)
+        XCTAssertTrue(events.isEmpty)
+        disk.failsWrite = false
+        try store.move(saved[1].id, to: 0)
+        XCTAssertEqual(store.routes, saved.reversed())
+        XCTAssertEqual(events, [.reordered(saved.reversed().map(\.id))])
+        try store.move(saved[1].id, to: 0)
+        XCTAssertEqual(events.count, 1)
+        XCTAssertThrowsError(try store.move(saved[1].id, to: -1))
+        XCTAssertThrowsError(try store.move(saved[1].id, to: 2))
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(RouteStore(persistence: disk).routes, store.routes)
+    }
+
+    @MainActor func testReadErrorsAndInvalidFilesNeverBecomeEmptyConfiguration() throws {
+        let disk = MemoryPersistence()
+        disk.failsRead = true
+        let store = RouteStore(persistence: disk)
+        XCTAssertFalse(store.isLoaded)
+        XCTAssertNotNil(store.loadError)
+        let place = SelectedPlace(name: "Library", address: "Stuttgart", latitude: 48, longitude: 9)
+        let route = RouteConfiguration(name: "Route", destination: place, origin: .currentLocation, mode: .driving)
+        XCTAssertThrowsError(try store.save(route))
+        XCTAssertNil(disk.data)
+        disk.failsRead = false
+        store.load()
+        try store.save(route)
+        let valid = try XCTUnwrap(disk.data)
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: valid) as? [String: Any])
+        document["version"] = 999
+        let unsupported = try JSONSerialization.data(withJSONObject: document)
+        disk.data = unsupported
+        store.load()
+        XCTAssertFalse(store.isLoaded)
+        XCTAssertThrowsError(try store.remove(route.id))
+        XCTAssertEqual(disk.data, unsupported)
+        document["version"] = 1
+        let row = try XCTUnwrap((document["routes"] as? [[String: Any]])?.first)
+        document["routes"] = [row, row]
+        disk.data = try JSONSerialization.data(withJSONObject: document)
+        store.load()
+        XCTAssertFalse(store.isLoaded)
+        XCTAssertThrowsError(try store.save(route))
     }
 }

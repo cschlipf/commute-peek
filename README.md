@@ -6,7 +6,7 @@ This project grew out of a personal test drive of BMAD to explore how an AI-gene
 
 ## Current state
 
-The repository contains planning artifacts, design mockups, research, and experimental Swift code. The native feasibility spike explores a menu bar companion, WidgetKit integration, travel-time estimates, location handling, recent trends, and transit departure times. It is a disposable prototype, not a finished implementation of the planned app.
+The repository contains a native route-management app, a tested shared result model, planning artifacts, design mockups, research, and experimental Swift code. The product app currently saves configuration; real estimates, menu bar display and widgets remain later work. The native feasibility spike explores a menu bar companion, WidgetKit integration, travel-time estimates, location handling, recent trends, and transit departure times. It is a disposable prototype, not a finished implementation of the planned app.
 
 The product brief and tickets describe intended behavior; they do not mean every feature is implemented. Verification notes record what was tested and what remains uncertain. In particular, the planned handling of a failed refresh while retaining the last successful estimate is not yet implemented in the spike.
 
