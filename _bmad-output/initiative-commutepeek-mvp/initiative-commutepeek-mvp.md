@@ -22,9 +22,9 @@ No numerical usability, accuracy or reliability targets agreed. Preserve SC-1 th
 ## Capabilities
 | ID | Capability | Source |
 |---|---|---|
-| CAP-1 | Save and manage up to five destinations with name, mode and optional fixed origin; blank means current location. | Brief Scope, Origins, SC-1/2 |
-| CAP-2 | Produce shared current estimates, same-response transit departure, short-lived trend and separate last-success/error state. | Brief SC-3/7/8/9 |
-| CAP-3 | Present the same results in native menu bar and desktop widget, with Maps handoff and direct menu-bar destination switching. | Brief SC-1/4; current-mock user corrections |
+| CAP-1 | Save and manage up to five routes with name, destination, mode and optional fixed origin; blank means current location. Include confirmed removal and locally persisted drag/keyboard reordering. | Brief Scope, Origins, SC-1/2 |
+| CAP-2 | Produce shared current estimates, same-response transit departure, short-lived trend and separate last-success/error state. Transit duration and trend use arrival minus origin departure, including walking/transfers and excluding initial waiting. | Brief SC-3/7/8/9 |
+| CAP-3 | Present the same results in one-route small and two-route medium widgets, plus an up-to-five-route popover and one selected menu bar route. Include independent widget selection, direct star switching, Maps handoff and accepted deletion fallbacks. | Brief SC-1/4; current-mock user corrections |
 | CAP-4 | Validate the installed personal-use app across restart, failures, permissions and the user's usual journeys. | Brief SC-5/6; spike evidence |
 
 ## Invariants
@@ -37,10 +37,19 @@ No numerical usability, accuracy or reliability targets agreed. Preserve SC-1 th
 
 ## Done when
 - User saves two different journeys and sees unchanged configuration after restarting the app; capacity and limit are exercised with five entries.
-- Both surfaces show matching data identities, origin/mode and last-success timestamps; handoff preserves selected journey.
+- Both surfaces show matching data identities, origin/mode and last-success timestamps; handoff preserves selected journey. Small/medium widgets show one/two independent routes; popover handles five.
+- Reordering survives restart without changing selections; removal follows menu bar wraparound and per-widget-slot replacement rules, including the no-routes state.
+- A request at 4:42 PM with departure 4:48 PM and arrival 5:30 PM yields 42 minutes on both surfaces and in transit trend samples, not 48 minutes. Walking access/transfers remain included; unsupported departure data is handled honestly.
 - A real failure preserves the previous successful duration for the same journey and shows its age/error; a never-successful journey remains unavailable.
 - Trend and departure satisfy SC-7/8, including failure/reset and stale states; no history is fabricated for warmup.
 - Installed app passes fixed/current-origin, permission, offline/recovery and sleep/wake regression checks; user records daily-use judgment.
+
+## Accepted design contract — mock 15
+- Use [mock 15’s confirmed decisions](../design-direction-commutepeek/current-mock.md#confirmed-decisions--december-12-2026). “Route” is the saved configuration; “destination” is the endpoint. UI uses US English.
+- Persist route order and menu bar selection. Reordering by drag or accessible Move Up / Move Down preserves explicitly selected route identities on all surfaces.
+- Removing the selected menu bar route selects the next remaining route in saved order, wrapping to the first; no routes means app icon and Add Route. Widget slots select independently of the menu bar; removal requests replacement only in the affected slot, with no silent substitution.
+- Retain only a comparable last success on error, visibly non-current with its own timestamp; suppress trend/actionable departure and isolate other routes. Denied location offers Open Location Settings / Edit Route; temporary unavailability offers Try Again / Edit Route. Saving remains possible without location; fixed-origin routes remain independent.
+- Transit duration = same-response arrival minus origin departure, not arrival minus request. Both surfaces and all trend samples share that basis; changing basis resets comparison. Missing departure permits only an independently valid trip duration, never a request-to-arrival fallback.
 
 ## Boundaries
 Personal macOS use first; no public distribution, iOS port, alternative providers, learned long-term baseline, delay/cancellation rating or embedded navigation. BL-1 iOS remains later backlog. Do not start a launch or legal review implicitly.
@@ -54,9 +63,11 @@ Personal macOS use first; no public distribution, iOS port, alternative provider
 - Decision: 2026-12-12 user authorized brief update and concrete MVP planning; no production implementation started in this planning turn.
 - Decision: Legal assessment remains explicitly deferred; no legal exception or launch clearance established.
 - Assumption: Personal use remains the first delivery; distribution is later.
-- Open question: Confirm widget sizes, destination selection and five-destination presentation; small1/medium2 remain mock proposals.
+- Decision: Mock 15 widget sizes, independent selection, five-route popover, star switching, deletion fallback and accessible persistent reordering are accepted; native behavior still requires validation.
 - Open question: Confirm final trend age/gap/distance thresholds; spike35min/10min/250m remain provisional.
-- Open question: Confirm menu-bar selection control and deletion fallback; direct switching is requested, star/fallback mechanics are proposals.
+- Open question: Set result freshness thresholds and Apple temporary-data policy; legal assessment remains deferred.
 - Open question: Set retention/reset behavior for a last successful current-origin estimate after movement and across restart; do not invent a TTL.
 
 - Decision: 2026-12-12 Story1 is a model-only verification contract for the result/error part of CAP-2, explicitly requested by the user. Other capabilities remain unsliced; this is not a complete initiative breakdown.
+
+- Decision: 2026-12-12 user requested alignment of the brief, initiative and implementation plan only. No implementation is authorized or started by this update.

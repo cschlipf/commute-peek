@@ -1,18 +1,19 @@
 ---
 title: CommutePeek — Product Brief
 template: brief
-version: 1.5.0
+version: 1.6.0
 status: draft
 created: 2026-12-11
 updated: 2026-12-12
 sources:
   - User discovery conversation in this project
+  - ../design-direction-commutepeek/current-mock.md
   - ../research-german-public-transport-apis/research-german-public-transport-apis.md
 ---
 
 # CommutePeek — Product Brief
 
-Product name chosen by the user: **CommutePeek** (formerly CommutePeek). Initial exact-name web searches on 2026-12-12 found no obvious competing product; trademark, domain and App Store name availability remain unchecked.
+Product name chosen by the user: **CommutePeek** (formerly Commuter). Initial exact-name web searches on 2026-12-12 found no obvious competing product; trademark, domain and App Store name availability remain unchecked.
 
 ## Product name and description
 
@@ -23,7 +24,6 @@ Product name chosen by the user: **CommutePeek** (formerly CommutePeek). Initial
 **Description:** Know how long it takes before you head out. See travel times, spot rising or falling estimates, and check when to leave for public transport—all from your desktop or menu bar. One click opens Apple Maps. You decide when to go.
 
 ## Executive summary
-<!-- open -->
 
 CommutePeek is a sleek, modern, minimal macOS utility that keeps current travel times to multiple saved destinations visible on the desktop and in the menu bar. The primary decision is “Should I leave now or wait?” Users typically watch two destinations, with a maximum of five saved destinations. Each destination has a car or public transport icon and an estimate for travelling there now. Each destination has its own optional fixed origin; when left empty, CommutePeek uses the Mac's current location.
 
@@ -45,28 +45,40 @@ A standard desktop widget and a menu bar item provide two views of the same save
 
 CommutePeek provides Apple’s current travel-time estimates. It does not label these as normal or unusually delayed without a supported comparison baseline. The decision when to leave belongs to the user. The first version does not recommend waiting for better traffic or compare future traffic scenarios. For public transport, it does show the departure time required by the displayed connection; this is schedule information, not a recommendation to optimize traffic.
 
-The MVP includes a stock-style directional indicator per destination: ↑ travel-time estimate increasing, ↓ decreasing, → stable; no indicator when comparison data is insufficient or stale. It describes recent observed estimates, not a forecast or a rating against usual traffic. For public transport, a change may reflect departure schedules, waiting or a different connection rather than a change in delays.
+The MVP includes a stock-style directional indicator per destination: ↑ travel-time estimate increasing, ↓ decreasing, → stable; no indicator when comparison data is insufficient or stale. It describes recent observed estimates, not a forecast or a rating against usual traffic. For public transport, a change may reflect a different connection, walking access or transfers rather than a change in delays. Initial waiting before origin departure is excluded from both the displayed duration and its trend comparison.
 
-Compare the current successful estimate with the arithmetic mean of the five preceding valid, comparable estimates; exclude the current estimate from that mean. Let B be that mean and Δ the current estimate minus B. Use a tolerance T = max(120 seconds, 0.05 × B): ↑ when Δ > T, ↓ when Δ < −T, otherwise →. Calculate from unrounded durations, not displayed minutes. At regular five-minute updates, the five preceding observations span approximately the last 25 minutes relative to the current observation; use actual timestamps when intervals vary.
+Compare the current successful estimate with the arithmetic mean of the five preceding valid, comparable estimates; exclude the current estimate from that mean. Let B be that mean and Δ the current estimate minus B. Use a tolerance T = max(120 seconds, 0.05 × B): ↑ when Δ > T, ↓ when Δ < −T, otherwise →. Calculate from unrounded durations, not displayed minutes. For transit, use arrival minus origin departure for the same connection in both the current value and all five preceding values; never mix request-to-arrival samples with departure-to-arrival samples. Reset the comparison if its duration basis changes. At regular five-minute updates, the five preceding observations span approximately the last 25 minutes relative to the current observation; use actual timestamps when intervals vary.
 
 Show no indicator until five preceding valid, comparable estimates are available. Reset the comparison after a destination, transport mode or meaningful origin change, and after a long gap. The maximum comparison age, definition of a long gap and origin-distance threshold remain for feasibility/design. Both surfaces use the same comparison result and timestamp. The average reduces isolated fluctuations but responds more slowly to a reversal.
 
 Keep only the short-lived comparison data necessary for this feature; no month-long baseline or additional provider. Confirm the applicable Apple terms for temporary retention before implementation. Missing or stale data must not produce a “stable” arrow.
 
-The user selects car or public transport separately for each destination. Each destination has its own optional fixed origin. If that origin is empty, the default is the Mac’s current location. If current location is unavailable or access is denied, affected destinations show “Set an origin or enable location access.” Destinations with a fixed origin continue working.
+The user selects car or public transport separately for each destination. Each destination has its own optional fixed origin. If that origin is empty, the default is the Mac’s current location. Saving a route does not require available location. Denied access offers “Open Location Settings” / “Edit Route”; temporary unavailability offers “Try Again” / “Edit Route”. Initial permission requests use the native system flow when the user chooses current location; the app cannot grant permission itself. Routes with a fixed origin continue working. A previous estimate is retained only while the route remains comparable under the eventual moving-origin policy.
 
 For public transport destinations, also display “Leave at …” for the selected connection. This is the time to leave the configured origin (or current location), including the walk to the first stop; it is not merely the vehicle’s departure time. Keep that time paired with the same connection as the displayed travel estimate. The user still decides whether to take that connection. A later refresh may select a different connection and must update both values together.
 
-[PROPOSAL: Do not add a personal preparation or safety buffer in the MVP. If a valid origin-departure time is unavailable, show it as unavailable rather than substitute the station departure time or infer it from incomplete data.]
+Transit duration is arrival time minus origin-departure time for the same connection and ETA response. It includes walking access and transfers, but excludes initial waiting before departure. For example, a request at 4:42 PM, origin departure at 4:48 PM and arrival at 5:30 PM yields 42 minutes, not 48 minutes. Both surfaces and the transit trend use this meaning; the popover/tooltip explains “42 min from departure”. Do not add a personal preparation or safety buffer. If a valid origin-departure time is unavailable, mark departure unavailable rather than substituting vehicle departure or deriving a time from incomplete data. An independently valid trip duration may still be shown, but request-to-arrival is not an acceptable fallback. Suppress past departures as actionable information and include the date across a day change.
 
 Validate whether native MapKit transit ETA provides a usable origin-departure time for representative Stuttgart connections, including walking access. This feature is requested for the MVP. One sampled bus/S-Bahn/transfer journey provided positive origin-departure evidence including walking access; universal coverage and exact timing are not established. Do not silently add another provider if MapKit cannot support it; return the limitation for a product decision.
 
 Selecting a journey opens Apple Maps directions. Maps may recalculate the journey, so identical routing and times are not promised.
 
-Five minutes is the desired data refresh interval. The menu bar companion targets that interval while running and awake; the desktop widget follows system-controlled refresh scheduling. These are feasibility constraints from the analysis, to validate on the target macOS version. [PROPOSAL: Show the last successful update on both surfaces and distinguish stale results from current results.]
+Five minutes is the desired data refresh interval. The menu bar companion targets that interval while running and awake; the desktop widget follows system-controlled refresh scheduling. These are feasibility constraints from the analysis, to validate on the target macOS version. Show the last successful update on both surfaces and distinguish stale results from current results. Use per-route timestamps when successful results differ in age.
 
 
 When a refresh fails, show the error and retain the last successful duration for that same saved journey, if one exists. Clearly label it as a previous, non-current estimate and show its successful update timestamp; the failed attempt must not replace that timestamp. Without a previous success, show unavailable only. Do not retain a trend arrow or a past/stale origin-departure time as actionable current information. A change to destination, mode or meaningful origin must not silently reuse the previous journey’s estimate. This is a user requirement added on 12 December 2026; the spike currently replaces success with an error and does not implement this behavior.
+
+## Accepted mock 15 decisions — 12 December 2026
+
+The accepted [mock 15 decisions](../design-direction-commutepeek/current-mock.md#confirmed-decisions--december-12-2026) supersede earlier proposals for these interactions:
+
+- A saved origin/destination/mode configuration is a **route**; **destination** means its endpoint. UI and mock annotations use US English; retain real place names and honor system locale/time preferences in implementation.
+- Small widget: one route. Medium widget: two independently selected, distinct routes, independent of the menu bar selection. Popover: up to five saved routes. Menu bar: one selected route.
+- A separate star button selects the menu bar route without a new routing request or closing the popover; the rest of the row opens its route in Maps. Persist the selection.
+- Confirm removal. Deleting the selected menu bar route selects the next remaining route in saved order, wrapping to the first. With none left, show the app icon and an Add Route entry point. A deleted widget route requires replacement in that slot; no silent substitution, and other valid slots continue working.
+- Support locally persisted drag reordering with accessible Move Up / Move Down alternatives. Reordering preserves explicit menu bar and widget route selections.
+- Error presentation keeps the last comparable success clearly non-current with its successful timestamp, removes trend and actionable departure, and leaves other routes unaffected. The collapsed menu bar uses a warning plus “Last: …” or “Unavailable”; details and retry are in the popover. Disable retry during an in-flight request. Do not infer “No connection” from a generic MapKit error.
+- Long names may truncate while duration and departure remain visible; provide full names to assistive technology and tooltips. Native sizing, keyboard/VoiceOver behavior, Dark Mode and actual system tint still require implementation validation; static mocks are not runtime evidence.
 
 ## What makes it different
 
@@ -77,7 +89,6 @@ The intended advantage is focus: several saved journeys, their transport modes a
 Initially, the user on their own Mac in greater Stuttgart, watching journeys by car and public transport. The desired experience is a quick glance that supports deciding whether to leave now or wait, usually across two destinations. Potential later users are Mac users elsewhere in Germany with the same need. Their demand and willingness to pay have not been researched.
 
 ## Success criteria
-<!-- open -->
 
 Proposed checks for the first working version, pending user confirmation:
 
@@ -88,24 +99,23 @@ Proposed checks for the first working version, pending user confirmation:
 - **SC-9 — Failure with last success:** A failed refresh displays its error alongside the last successful duration for the same journey and its successful timestamp, clearly marked non-current. Without a prior success show unavailable only; do not present a trend or expired departure as current.
 - **SC-4 — Working handoff:** Selecting an entry opens Apple Maps directions with the intended endpoints and mode.
 - **SC-7 — Recent trend:** Compare the current estimate with the mean of five preceding valid, comparable estimates, excluding the current value. Show ↑ or ↓ only beyond the larger of two minutes and 5% of that mean; show → within or exactly at that tolerance. With fewer than five preceding values, stale data or a reset comparison, show no indicator. The indicator makes no prediction about future conditions.
-- **SC-8 — Transit departure:** A transit entry displays when to leave its origin to reach the displayed connection, including the walk to the first stop. The departure and travel estimate refer to the same connection; absent departure data is not replaced with the vehicle departure time.
+- **SC-8 — Transit departure:** A transit entry displays when to leave its origin to reach the displayed connection, including the walk to the first stop. The departure and travel estimate refer to the same connection. Duration is arrival minus origin departure, including walking access/transfers and excluding initial waiting; absent departure data is not replaced with the vehicle departure time.
 - **SC-5 — Validated journeys:** Representative Stuttgart car, bus, U-Bahn, S-Bahn and transfer journeys demonstrate usable Apple ETA estimates; record unsupported journeys rather than claim coverage.
 
 No numerical accuracy, usability-time or reliability target has been agreed. These checks guide validation rather than constitute implementation acceptance criteria.
 
 ## Scope
-<!-- open -->
 
 | First version | Boundary |
 |---|---|
-| Saved destinations | Typically two, maximum five saved destinations; each has its own selected mode and visible transport icon. Capacity per widget size remains open. |
+| Saved routes | Typically two, maximum five saved routes; each has a destination, its own selected mode and visible transport icon. Small widget shows one route; medium shows two independently selected routes; popover shows up to five. Saved routes support edit, confirmed removal and persistent accessible reordering. |
 | Origins | Each destination has its own optional fixed origin; otherwise use current Mac location. If unavailable, prompt to set an origin or enable location access; fixed-origin destinations remain usable. |
 | macOS support | Initially target the user’s installed macOS 27.2.1 (build 26B131). |
 | Driving estimates | Native Apple MapKit estimates. No normal/elevated/red traffic rating in the initial evaluation. |
-| Public transport estimates | Native Apple MapKit transit ETA plus “Leave at …” for the same connection, including walking access from the origin. Apple-only departure-time feasibility must be validated. No independent delay or cancellation rating. |
+| Public transport estimates | Native Apple MapKit transit ETA plus “Leave at …” for the same connection. Duration = arrival minus origin departure, including walking access/transfers and excluding initial waiting. Broader coverage remains to be validated. No independent delay or cancellation rating. |
 | Recent trend | Current ETA versus the mean of five preceding valid, comparable ETAs. Tolerance: max(2 minutes, 5% of the mean). ↑ above, ↓ below, → within tolerance. No indicator until five prior values exist or when comparison is unavailable. |
-| Desktop | Standard macOS widget; supported sizes and destination selection remain open. |
-| Menu bar | Menu bar access to the journeys; exact collapsed display remains open. |
+| Desktop | Small: one route; medium: two distinct independently selected routes. Removed selections request replacement per slot; other valid slots remain usable. |
+| Menu bar | One selected route with duration/mode/trend when valid; warning and previous value or unavailable on failure. Star selection in the up-to-five-route popover; deletion fallback follows saved order. |
 | Updates | Five-minute target for the running companion; widget updates controlled by macOS, with freshness communicated. |
 | Journey details | Open Apple Maps with the chosen journey endpoints and mode. |
 | Geography and cost | Greater Stuttgart first; free service access and simple operation. A paid Apple Developer Program membership is explicitly excluded by the user. Wider Germany is a later expansion goal. |
@@ -125,16 +135,16 @@ If the Stuttgart version proves useful, extend the same minimal experience to ot
 - **BL-1 — iOS-Portierung:** Das CommutePeek-Widget auf iOS portieren. Spätere Erweiterung, ausdrücklich außerhalb des macOS-MVP. Formfaktor, Funktionsumfang und technische Machbarkeit werden erst bei Aufnahme der Arbeit geklärt. Vom Nutzer am 2026-12-12 aufgenommen.
 
 ## Open questions
-<!-- open -->
 
 | Question | Who resolves it / when |
 |---|---|
 | What maximum comparison age and gap length apply, and when must an origin change reset the trend? | Design/technical validation before implementing the indicator. |
-| Which widget sizes and menu bar display should v1 support? | User and design/technical specialists before implementation. |
+| What freshness and last-success retention lifetime apply, when does movement invalidate a current-origin result, and are results retained across restart? | User/product and technical specialists before dependent producer/storage integration; no TTL is approved. |
+| What Apple temporary-data retention/display policy applies? | Explicitly deferred by the user; no legal clearance is asserted. |
 | Are Apple car/transit estimates, throttling and supported journeys sufficient for the two usual destinations? Does transit ETA expose a useful time to leave the origin, including walking access, for the same connection? | Technical feasibility check followed by user evaluation. |
 
 ## Feasibility close — 12 December 2026
 
 The core spike objectives are complete with bounded evidence: native car/transit estimates, free Personal Team sharing, actual desktop updates, expiry, sleep/wake recovery, location allowed/denied/re-enabled, and real network outage with automatic recovery. Trend boundaries and five-entry capacity were tested synthetically; one actual desktop transit departure was compared with Maps walking access. See [MVP transition plan](../initiative-commutepeek-mvp/mvp-implementation-plan.md) for evidence and residual checks. This is not a production-readiness or reliability certification. The legal/display/cache question remains deferred by explicit user direction, not a confirmed exception.
 
-Next: implement the macOS MVP in ordered slices, resolving the recorded UX and policy questions before their dependent work. This brief remains an exploratory source, not a blanket approval of all design proposals.
+Next: prepare the ordered MVP slices against accepted mock 15 and resolve remaining policies before dependent work. The result/error model story has approved requirements and verification, but implementation is not authorized by this document update. No implementation is started; accepted design decisions do not settle the remaining policies or validate native behavior.
