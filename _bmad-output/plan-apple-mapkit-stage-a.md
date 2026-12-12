@@ -13,7 +13,7 @@ review_source: pinned
 lenses_ran: [quick]
 review_loop_iteration: 0
 followup_review_recommended: false
-context: [_bmad-output/prototype-plan-commuter-feasibility/apple-only-feasibility-plan.md]
+context: [_bmad-output/prototype-plan-commutepeek-feasibility/apple-only-feasibility-plan.md]
 warnings: []
 deferred: []
 ---
@@ -45,7 +45,7 @@ Oneshot: a single small native probe, no existing app code. macOS 27.2.1 / 26B13
 
 ## Verification
 
-- Compile `spikes/commuter-feasibility/main.swift` with `xcrun swiftc`, then run with the two user-supplied addresses. Expect address verification and either genuine ETA values or structured service errors. A failure is an experimental finding, not a passing ETA gate.
+- Compile `spikes/commutepeek-feasibility/main.swift` with `xcrun swiftc`, then run with the two user-supplied addresses. Expect address verification and either genuine ETA values or structured service errors. A failure is an experimental finding, not a passing ETA gate.
 - Verify timeout, no coordinate output, explicit requested mode and error domain/code. Record observed service failures without repeatedly retrying a throttled request.
 - Save Apple-only findings next to the feasibility plan. Do not retain raw route responses or create a history dataset.
 
@@ -55,7 +55,7 @@ Status: built
 
 Implemented a throwaway native Swift probe; this status describes the probe, not full Stage A acceptance or the app.
 
-Files: spikes/commuter-feasibility/main.swift; this execution record; prototype-plan-commuter-feasibility/apple-only-stage-a-findings.md; updated Apple-only feasibility plan outcome.
+Files: spikes/commutepeek-feasibility/main.swift; this execution record; prototype-plan-commutepeek-feasibility/apple-only-stage-a-findings.md; updated Apple-only feasibility plan outcome.
 
 Verification: compiled successfully twice. Two genuine primary-route runs returned matched endpoints and car/transit estimates, exit 0. Missing-argument run exited 64 without calls. Unresolvable origin returned MKErrorDomain code 4, exit 2. No coordinates or raw route geometry persisted. Best-effort added-file diff inspected at /tmp/commuter-stage-a-review.diff; no version control available.
 

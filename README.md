@@ -1,0 +1,40 @@
+# CommutePeek
+
+CommutePeek is an experiment in building a native macOS commute utility with AI and the BMAD framework. The idea is to show travel-time estimates for saved routes in the menu bar and desktop widgets, using Apple MapKit for driving and public transport and Apple Maps for journey details.
+
+This project grew out of a personal test drive of BMAD to explore how an AI-generated app takes shape—from research and product discovery through design, planning, and working feasibility prototypes. **It is still undecided whether CommutePeek will become a supported application.** There is no commitment to public releases, ongoing maintenance, or user support.
+
+## Current state
+
+The repository contains planning artifacts, design mockups, research, and experimental Swift code. The native feasibility spike explores a menu bar companion, WidgetKit integration, travel-time estimates, location handling, recent trends, and transit departure times. It is a disposable prototype, not a finished implementation of the planned app.
+
+The product brief and tickets describe intended behavior; they do not mean every feature is implemented. Verification notes record what was tested and what remains uncertain. In particular, the planned handling of a failed refresh while retaining the last successful estimate is not yet implemented in the spike.
+
+The product was originally called **Commuter**. Repository artifacts now use **CommutePeek**; existing screenshots and historical verification records may still show the working title. The prototype retains its original bundle, App Group, URL-scheme, and widget identity values for compatibility with the existing development installation.
+
+## Repository contents
+
+| Path | Contents |
+| --- | --- |
+| [`spikes/commutepeek-feasibility/`](spikes/commutepeek-feasibility/) | Experimental Swift code: a MapKit command-line probe (`main.swift`), a WidgetKit compile fixture (`WidgetCompileCheck.swift`), and the native prototype. |
+| [`spikes/commutepeek-feasibility/native/`](spikes/commutepeek-feasibility/native/) | SwiftUI host, WidgetKit extension, shared models, location handling, synthetic self-checks, Xcode project, entitlements, and build/check scripts. Its [README](spikes/commutepeek-feasibility/native/README.md) explains setup and limitations. |
+| [`_bmad-output/brief-commutepeek/`](_bmad-output/brief-commutepeek/) | Product brief covering the problem, proposed scope, requirements, and open decisions. |
+| [`_bmad-output/design-direction-commutepeek/`](_bmad-output/design-direction-commutepeek/) | Design direction, UI mockups, Swift rendering scripts, and working iterations. [`current-mock.md`](_bmad-output/design-direction-commutepeek/current-mock.md) tracks the current design and its decisions. |
+| [`_bmad-output/prototype-plan-commutepeek-feasibility/`](_bmad-output/prototype-plan-commutepeek-feasibility/) | Feasibility plans, findings, screenshots, and verification records for routing, widgets, location, freshness, failures, and related behavior. |
+| [`_bmad-output/initiative-commutepeek-mvp/`](_bmad-output/initiative-commutepeek-mvp/) | MVP initiative, implementation plan, and tickets for turning the experiment into a personal-use app. |
+| [`_bmad-output/research-german-public-transport-apis/`](_bmad-output/research-german-public-transport-apis/) | Public transport API research, provider notes, and supporting claims. |
+| [`_bmad-output/brainstorm-product-names/`](_bmad-output/brainstorm-product-names/) | Product naming exploration. |
+| [`_bmad-output/`](_bmad-output/) | Also contains focused implementation and verification plans at the top level. Some working notes are in German. |
+| [`.agents/skills/`](.agents/skills/) | Project-installed BMAD skills, agent instructions, templates, and supporting resources. |
+| [`_bmad/`](_bmad/) | BMAD project configuration, helper scripts, customization area, and local generated render cache. User settings and render-cache contents are ignored by Git. |
+| [`skills-lock.json`](skills-lock.json) | Lock file recording installed skills and their sources. |
+| [`AGENTS.md`](AGENTS.md) | Instructions for AI agents working in this repository, including terminology, mockup language, and specialist portraits. |
+| [`assets/agent-portraits/`](assets/agent-portraits/) | Generated visual memory aids for BMAD specialists, with chat-sized portraits and full-resolution originals. |
+| [`.gitignore`](.gitignore) | Excludes local settings, environment files, caches, Xcode user state, and build output. |
+| [`LICENSE`](LICENSE) | MIT license. |
+
+## Exploring the project
+
+Start with the [product brief](_bmad-output/brief-commutepeek/brief-commutepeek.md), the [current mockup notes](_bmad-output/design-direction-commutepeek/current-mock.md), and the [MVP implementation plan](_bmad-output/initiative-commutepeek-mvp/mvp-implementation-plan.md). Consult the feasibility records for evidence behind technical decisions and their limits.
+
+To explore the native prototype, follow its [setup and build instructions](spikes/commutepeek-feasibility/native/README.md). It requires macOS and Xcode; signing and App Group configuration currently reference the original development setup and need adjustment for another developer's team. This is not a ready-to-install release.

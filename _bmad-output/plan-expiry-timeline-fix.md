@@ -14,7 +14,7 @@ lenses_ran: [quick]
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
-  - _bmad-output/prototype-plan-commuter-feasibility/expiry-transition-verification.md
+  - _bmad-output/prototype-plan-commutepeek-feasibility/expiry-transition-verification.md
 warnings: []
 deferred: []
 ---
@@ -47,7 +47,7 @@ Oneshot: under 100 changed source/test lines across Shared.swift, Widget.swift a
 
 ## Verification
 
-- Run spikes/commuter-feasibility/native/check.sh. Include boundary tests at age 600/601, staggered expiries, duplicate expiry dates, nil snapshot, expired and unavailable/missing-arrival records. Expect existing store/link checks and new timeline-state checks to pass.
+- Run spikes/commutepeek-feasibility/native/check.sh. Include boundary tests at age 600/601, staggered expiries, duplicate expiry dates, nil snapshot, expired and unavailable/missing-arrival records. Expect existing store/link checks and new timeline-state checks to pass.
 - Build/sign using Xcode 27.2 and the existing desktop extension's Xcode DerivedData path. Expect BUILD SUCCEEDED with both targets.
 - Set --fixture-aging with the signed host from that same path. Confirm fresh actual desktop output and no producer/simulator running; read near and after expiry without manual reload. Then refresh the real fixed route through the host and verify actual desktop recovery. Quit host and record residual system-timing limits.
 

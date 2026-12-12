@@ -13,7 +13,7 @@ review_source: pinned
 lenses_ran: [quick]
 review_loop_iteration: 0
 followup_review_recommended: false
-context: [_bmad-output/prototype-plan-commuter-feasibility/apple-only-feasibility-plan.md]
+context: [_bmad-output/prototype-plan-commutepeek-feasibility/apple-only-feasibility-plan.md]
 warnings: []
 deferred: []
 ---
@@ -42,7 +42,7 @@ Oneshot: fewer than 40 source lines, one temporary compile fixture retained in t
 
 ## Verification
 
-- Compile spikes/commuter-feasibility/WidgetCompileCheck.swift with xcrun swiftc -parse-as-library -emit-library to /tmp/commuter-widget-check.dylib. Expect exit 0; this is compilation/linking only.
+- Compile spikes/commutepeek-feasibility/WidgetCompileCheck.swift with xcrun swiftc -parse-as-library -emit-library to /tmp/commuter-widget-check.dylib. Expect exit 0; this is compilation/linking only.
 - Inspect the resulting file type. Record installed-tool limitations and open runtime checks in the technical findings.
 
 ## Auto Run Result
@@ -51,7 +51,7 @@ Status: built
 
 Summary: retained a 33-line WidgetKit/SwiftUI compile fixture and checked installed-tool readiness. Compile/link exited 0; file reported an arm64 Mach-O dynamic library. This is not a hosted widget test.
 
-Files: spikes/commuter-feasibility/WidgetCompileCheck.swift; this execution record; prototype-plan-commuter-feasibility/technical-readiness.md; user-directed legal deferral and outcome added to the Apple-only feasibility plan.
+Files: spikes/commutepeek-feasibility/WidgetCompileCheck.swift; this execution record; prototype-plan-commutepeek-feasibility/technical-readiness.md; user-directed legal deferral and outcome added to the Apple-only feasibility plan.
 
 Review: quick independent inspection, zero findings, zero patches/deferred/rejected items. Follow-up review recommended: false. Patch counts high 0, medium 0, low 0.
 

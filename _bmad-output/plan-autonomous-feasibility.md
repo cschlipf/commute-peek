@@ -14,7 +14,7 @@ lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - AGENTS.md
-  - _bmad-output/brief-commuter/brief-commuter.md
+  - _bmad-output/brief-commutepeek/brief-commutepeek.md
 ---
 <frozen-after-approval>
 ## Intent
@@ -37,7 +37,7 @@ Label synthetic fixtures explicitly. Exercise two different destination labels a
 - Widget.swift: read-only provider, expiry dates and shared display; no routing. Medium layout honest subset/count.
 - SelfCheck.swift: deterministic check executable with temp store/fixed date. Expand behavioral checks.
 - README.md: instructions and honest limitations.
-All paths under spikes/commuter-feasibility/native/.
+All paths under spikes/commutepeek-feasibility/native/.
 
 ## Tasks & Acceptance
 - [x] Add optional data fields, comparison/history and presentation.
@@ -58,7 +58,7 @@ NO_VCS; immediate baseline /tmp/commuter-autonomous-baseline.json. Parent owns l
 
 
 ## Verification
-- bash spikes/commuter-feasibility/native/check.sh: threshold equality/directions/current exclusion/warmup/stale/error/reset/gap/TTL/bounded histories/legacy decoding/departure expiry/five-entry round trip all pass.
+- bash spikes/commutepeek-feasibility/native/check.sh: threshold equality/directions/current exclusion/warmup/stale/error/reset/gap/TTL/bounded histories/legacy decoding/departure expiry/five-entry round trip all pass.
 - Signed xcodebuild with DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer and existing desktop DerivedData path /Users/cschlipf/Library/Developer/Xcode/DerivedData/CommuterSpike-fpqthyefcmhpxbaiaponbnmhqsjk: BUILD SUCCEEDED. Parent owns runtime.
 
 ## Completion result

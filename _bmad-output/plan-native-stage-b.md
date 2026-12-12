@@ -1,5 +1,5 @@
 ---
-title: Commuter native host and widget feasibility spike
+title: CommutePeek native host and widget feasibility spike
 type: feature
 ticket: ''
 created: '2026-12-11'
@@ -14,7 +14,7 @@ lenses_ran: [quick]
 review_loop_iteration: 0
 followup_review_recommended: true
 context:
-  - _bmad-output/prototype-plan-commuter-feasibility/apple-only-feasibility-plan.md
+  - _bmad-output/prototype-plan-commutepeek-feasibility/apple-only-feasibility-plan.md
 warnings: []
 deferred: []
 ---
@@ -37,15 +37,15 @@ deferred: []
 
 ## Code Map
 
-- `spikes/commuter-feasibility/main.swift`: existing working geocode/ETA CLI probe, preserve it; reuse ideas rather than making it an app entrypoint.
-- `spikes/commuter-feasibility/WidgetCompileCheck.swift`: standalone compile fixture, preserve and exclude from app targets.
-- `spikes/commuter-feasibility/native/`: new isolated Xcode project, shared model/store, menu bar host, WidgetKit extension, build/check scripts and README.
-- `_bmad-output/prototype-plan-commuter-feasibility/technical-readiness.md`: previous tool findings. Xcode is now `/Applications/Xcode.app` 27.2 (27B52), first-launch check exits 0. Global developer directory still CLT. No VCS. Previously zero valid signing identities.
+- `spikes/commutepeek-feasibility/main.swift`: existing working geocode/ETA CLI probe, preserve it; reuse ideas rather than making it an app entrypoint.
+- `spikes/commutepeek-feasibility/WidgetCompileCheck.swift`: standalone compile fixture, preserve and exclude from app targets.
+- `spikes/commutepeek-feasibility/native/`: new isolated Xcode project, shared model/store, menu bar host, WidgetKit extension, build/check scripts and README.
+- `_bmad-output/prototype-plan-commutepeek-feasibility/technical-readiness.md`: previous tool findings. Xcode is now `/Applications/Xcode.app` 27.2 (27B52), first-launch check exits 0. Global developer directory still CLT. No VCS. Previously zero valid signing identities.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] `spikes/commuter-feasibility/native/` — create minimal reproducible Xcode host/embedded-widget project without external generator dependency.
+- [x] `spikes/commutepeek-feasibility/native/` — create minimal reproducible Xcode host/embedded-widget project without external generator dependency.
 - [x] Shared Swift model/store — latest snapshot via App Group with explicit unavailable-container error, expiry, atomic replacement and deterministic fixture checks.
 - [x] Host source — native menu bar/window with car/transit, single refresh owner, no overlapping requests, five-minute awake refresh request, data age, refresh/quit controls, fixed-origin Maps handoff and explicit location fallback behavior. A current-location path may remain untested if permission is unavailable; do not prompt silently for new permission.
 - [x] Widget source — reads the same snapshot, never makes route queries, displays age/availability, requests system refresh, and includes Maps/app handoff.
@@ -84,7 +84,7 @@ Use a small plain Xcode project and native frameworks only. Signing may be ad ho
 
 ## Execution evidence
 
-Implemented sources and reproducible scripts under `spikes/commuter-feasibility/native/`. See `prototype-plan-commuter-feasibility/native-stage-b-findings.md` for distinct unsigned-build, fixture, ad-hoc runtime and unverified hosted-widget evidence. Execution remains partial for runtime acceptance; no signing/profile/account changes were made.
+Implemented sources and reproducible scripts under `spikes/commutepeek-feasibility/native/`. See `prototype-plan-commutepeek-feasibility/native-stage-b-findings.md` for distinct unsigned-build, fixture, ad-hoc runtime and unverified hosted-widget evidence. Execution remains partial for runtime acceptance; no signing/profile/account changes were made.
 
 ## Auto Run Result
 
@@ -92,7 +92,7 @@ Status: built
 
 Summary: implemented a disposable native host/menu and embedded WidgetKit extension, shared latest-result model/store, map links, reproducible build and deterministic self-check. This status refers to implementation and unsigned compilation, not a fully validated desktop integration.
 
-Files: native/CommuterSpike.xcodeproj and plists/entitlements define targets and embedding; Shared.swift defines snapshot/store/link semantics; Host.swift owns route requests and menu/window; Widget.swift reads snapshots; SelfCheck.swift and check.sh verify fixture semantics; build.sh selects Xcode per process; README.md documents commands. Native files are under spikes/commuter-feasibility/. Findings are in [native-stage-b-findings.md](prototype-plan-commuter-feasibility/native-stage-b-findings.md). Technical readiness and feasibility plan outcomes updated.
+Files: native/CommutePeekSpike.xcodeproj and plists/entitlements define targets and embedding; Shared.swift defines snapshot/store/link semantics; Host.swift owns route requests and menu/window; Widget.swift reads snapshots; SelfCheck.swift and check.sh verify fixture semantics; build.sh selects Xcode per process; README.md documents commands. Native files are under spikes/commutepeek-feasibility/. Findings are in [native-stage-b-findings.md](prototype-plan-commutepeek-feasibility/native-stage-b-findings.md). Technical readiness and feasibility plan outcomes updated.
 
 Verification: parent repeated check.sh (pass) and unsigned build (BUILD SUCCEEDED). Parent confirmed host and embedded extension executables exist and inspected the added-file diff at /tmp/commuter-native-stage-b-review.diff. Standard signing build reports missing provisioning profiles for both targets; fresh security identity check reports zero valid identities. Actual standalone App Group lookup unavailable. Ad-hoc diagnostic aborted SIGABRT; exact cause unknown. No hosted UI success asserted. No processes remain running and no VCS exists.
 
@@ -112,4 +112,4 @@ Runtime signing/sharing risk from the original result is resolved for this Mac a
 
 Added explicit synthetic stale/unavailable diagnostic writes and a read-only snapshot diagnostic to Host.swift. CLI writers wait for a WidgetKit configuration-query response with a ten-second timeout; this is not a render acknowledgement. Signed builds and deterministic self-check pass. Independent inspections of both small changes returned no findings.
 
-The user added the desktop widget and supplied two scoped screenshots. The live Xcode host's real-data update, real geocoding error and final recovery automatically propagated to the actual desktop widget according to explicit user confirmations. Both Commuter host copies and simulator are stopped after restoring genuine values. See [desktop verification](prototype-plan-commuter-feasibility/desktop-verification.md). Exact scheduling, fresh-to-stale transition without a later timeline render, real offline and sleep/wake remain open. No settings/protection change or paid membership was used.
+The user added the desktop widget and supplied two scoped screenshots. The live Xcode host's real-data update, real geocoding error and final recovery automatically propagated to the actual desktop widget according to explicit user confirmations. Both CommutePeek host copies and simulator are stopped after restoring genuine values. See [desktop verification](prototype-plan-commutepeek-feasibility/desktop-verification.md). Exact scheduling, fresh-to-stale transition without a later timeline render, real offline and sleep/wake remain open. No settings/protection change or paid membership was used.

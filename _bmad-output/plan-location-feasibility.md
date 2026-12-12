@@ -14,7 +14,7 @@ lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - AGENTS.md
-  - _bmad-output/brief-commuter/brief-commuter.md
+  - _bmad-output/brief-commutepeek/brief-commutepeek.md
 ---
 <frozen-after-approval>
 ## Intent
@@ -34,7 +34,7 @@ Trend comparability: fixed origins as before. For moving origins retain a per-en
 </frozen-after-approval>
 
 ## Code Map
-All under spikes/commuter-feasibility/native/:
+All under spikes/commutepeek-feasibility/native/:
 - Host.swift: Producer currently one origin string/destination, shared per-result endpoint binding, sequential ETA, history reset and endpoint-change guard. Refactor to per-mode origins, per-result bindings, independent per-mode failures and explicit/automatic refresh source. Existing diagnostic fixtures must never trigger permission requests.
 - Shared.swift: Estimate/TrendHistory and pure validation/selection/movement policies suitable for deterministic SelfCheck without CoreLocation runtime. Existing MapKit URL helper may accept coordinate string in memory only.
 - New Location.swift if useful: CLLocationManager delegate adapter with continuation completed once, timeout/cancellation/authorization callbacks. Register host source in xcodeproj; never widget.
@@ -67,7 +67,7 @@ NO_VCS; immediate baseline /tmp/commuter-location-baseline.json. Parent owns liv
 
 
 ## Verification
-- bash spikes/commuter-feasibility/native/check.sh: previous checks and new stale/invalid/future/inaccurate fix, selection, movement threshold, fixed bypass/independence and permission-no-auto-prompt behavior pass.
+- bash spikes/commutepeek-feasibility/native/check.sh: previous checks and new stale/invalid/future/inaccurate fix, selection, movement threshold, fixed bypass/independence and permission-no-auto-prompt behavior pass.
 - Signed xcodebuild same existing desktop DerivedData path, DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer. BUILD SUCCEEDED.
 - Parent fixed-origin real route refresh must work without invoking location permission, update desktop, then stop host. Permission trial only when user can handle prompt; record untested until observed.
 

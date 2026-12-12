@@ -10,7 +10,7 @@ verified_claims: 0
 unverified_claims: 4
 ---
 
-# Public transport data for Commuter
+# Public transport data for CommutePeek
 
 ## Recommendation
 
