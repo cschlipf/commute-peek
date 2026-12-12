@@ -1,0 +1,26 @@
+SCRIPTED MODEL DEMO — synthetic inputs, no network requests
+
+Before any result
+  duration: — | state: unavailable
+  last success: — | last completed attempt: —
+  error: — | trend: — | usable departure: —
+08:00 — success
+  duration: 42 min | state: current
+  last success: 08:00 | last completed attempt: 08:00
+  error: — | trend: increasing | usable departure: 08:20
+08:05 — refresh fails
+  duration: 42 min | state: previous
+  last success: 08:00 | last completed attempt: 08:05
+  error: Could not update travel time | trend: — | usable departure: —
+08:10 — another failure
+  duration: 42 min | state: previous
+  last success: 08:00 | last completed attempt: 08:10
+  error: Location temporarily unavailable | trend: — | usable departure: —
+08:15 — recovery
+  duration: 45 min | state: current
+  last success: 08:15 | last completed attempt: 08:15
+  error: — | trend: — | usable departure: 08:25
+Route changed — previous results invalidated
+  duration: — | state: unavailable
+  last success: — | last completed attempt: —
+  error: — | trend: — | usable departure: —
