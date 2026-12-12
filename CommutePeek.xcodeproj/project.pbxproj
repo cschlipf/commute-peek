@@ -1,0 +1,241 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+B00000000000000000000000 = {isa = PBXBuildFile; fileRef = A00000000000000000000000; };
+B00000000000000000000001 = {isa = PBXBuildFile; fileRef = A00000000000000000000001; };
+B00000000000000000000002 = {isa = PBXBuildFile; fileRef = A00000000000000000000002; };
+B00000000000000000000003 = {isa = PBXBuildFile; fileRef = A00000000000000000000003; };
+B00000000000000000000004 = {isa = PBXBuildFile; fileRef = A00000000000000000000004; };
+B00000000000000000000005 = {isa = PBXBuildFile; fileRef = A00000000000000000000005; };
+B00000000000000000000006 = {isa = PBXBuildFile; fileRef = A00000000000000000000006; };
+B00000000000000000000007 = {isa = PBXBuildFile; fileRef = A00000000000000000000007; };
+B00000000000000000000008 = {isa = PBXBuildFile; fileRef = A00000000000000000000008; };
+B00000000000000000000100 = {isa = PBXBuildFile; fileRef = A00000000000000000000100; };
+B00000000000000000000200 = {isa = PBXBuildFile; productRef = C00000000000000000000001; };
+B00000000000000000000201 = {isa = PBXBuildFile; productRef = C00000000000000000000002; };
+000000000000000000000008 = {isa = PBXBuildFile; fileRef = 00000000000000000000000A; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 00000000000000000000001A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000015;
+			remoteInfo = CommutePeekWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		00000000000000000000000F /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				000000000000000000000008 /* CommutePeekWidget.appex in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+A00000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/AppleEstimateProvider.swift; sourceTree = "<group>"; };
+A00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/CommutePeekApp.swift; sourceTree = "<group>"; };
+A00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/CurrentLocationProvider.swift; sourceTree = "<group>"; };
+A00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/PlaceSearch.swift; sourceTree = "<group>"; };
+A00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/ProducerController.swift; sourceTree = "<group>"; };
+A00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/RouteEditor.swift; sourceTree = "<group>"; };
+A00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/RoutesView.swift; sourceTree = "<group>"; };
+A00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/GlanceViews.swift; sourceTree = "<group>"; };
+A00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekApp/MapsHandoff.swift; sourceTree = "<group>"; };
+A00000000000000000000100 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekWidget/CommutePeekWidget.swift; sourceTree = "<group>"; };
+000000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = CommutePeek.app; sourceTree = BUILT_PRODUCTS_DIR; };
+00000000000000000000000A = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = CommutePeekWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+00000000000000000000000B = {isa = PBXGroup; children = (A00000000000000000000000,A00000000000000000000001,A00000000000000000000002,A00000000000000000000003,A00000000000000000000004,A00000000000000000000005,A00000000000000000000006,A00000000000000000000007,A00000000000000000000008,A00000000000000000000100,00000000000000000000000C,); sourceTree = "<group>"; };
+00000000000000000000000C = {isa = PBXGroup; children = (000000000000000000000009,00000000000000000000000A,); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000012 /* CommutePeek */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000014 /* Build configuration list for PBXNativeTarget "CommutePeek" */;
+			buildPhases = (
+				00000000000000000000000D /* Sources */,
+ C00000000000000000000010,
+				00000000000000000000000F /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000010 /* PBXTargetDependency */,
+			);
+			packageProductDependencies = (C00000000000000000000001,);
+ name = CommutePeek;
+			productName = CommutePeek;
+			productReference = 000000000000000000000009 /* CommutePeek.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000015 /* CommutePeekWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000017 /* Build configuration list for PBXNativeTarget "CommutePeekWidget" */;
+			buildPhases = (
+				00000000000000000000000E /* Sources */,
+ C00000000000000000000011,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			packageProductDependencies = (C00000000000000000000002,);
+ name = CommutePeekWidget;
+			productName = CommutePeekWidget;
+			productReference = 00000000000000000000000A /* CommutePeekWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		00000000000000000000001A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 2720;
+			};
+			buildConfigurationList = 000000000000000000000019 /* Build configuration list for PBXProject "CommutePeek" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 00000000000000000000000B;
+			productRefGroup = 00000000000000000000000C /* Products */;
+			packageReferences = (C00000000000000000000000,);
+ projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000012 /* CommutePeek */,
+				000000000000000000000015 /* CommutePeekWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+00000000000000000000000D = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000000,B00000000000000000000001,B00000000000000000000002,B00000000000000000000003,B00000000000000000000004,B00000000000000000000005,B00000000000000000000006,B00000000000000000000007,B00000000000000000000008,); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000000E = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000100,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000015 /* CommutePeekWidget */;
+			targetProxy = 000000000000000000000011 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = NO;
+				CODE_SIGN_ENTITLEMENTS = App/Host.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = HFK5RUX923;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "App/Info.plist";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.cschlipf.CommutePeek;
+				PRODUCT_NAME = CommutePeek;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				ONLY_ACTIVE_ARCH = YES;
+ ALWAYS_SEARCH_USER_PATHS = NO;
+ SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+ SDKROOT = macosx;
+ COMMUTEPEEK_APP_GROUP = "$(DEVELOPMENT_TEAM).de.cschlipf.CommutePeek";
+ LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+ ENABLE_HARDENED_RUNTIME = YES;
+				SKIP_INSTALL = NO;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		000000000000000000000016 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = App/Widget.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = HFK5RUX923;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "App/Widget-Info.plist";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.cschlipf.CommutePeek.widget;
+				PRODUCT_NAME = CommutePeekWidget;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				ONLY_ACTIVE_ARCH = YES;
+ ALWAYS_SEARCH_USER_PATHS = NO;
+ SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+ SDKROOT = macosx;
+ COMMUTEPEEK_APP_GROUP = "$(DEVELOPMENT_TEAM).de.cschlipf.CommutePeek";
+ LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+ ENABLE_HARDENED_RUNTIME = YES;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		000000000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000014 /* Build configuration list for PBXNativeTarget "CommutePeek" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000013 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		000000000000000000000017 /* Build configuration list for PBXNativeTarget "CommutePeekWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000016 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		000000000000000000000019 /* Build configuration list for PBXProject "CommutePeek" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000018 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+C00000000000000000000000 = {isa = XCLocalSwiftPackageReference; relativePath = .; };
+C00000000000000000000001 = {isa = XCSwiftPackageProductDependency; package = C00000000000000000000000; productName = CommutePeekModel; };
+C00000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = C00000000000000000000000; productName = CommutePeekModel; };
+C00000000000000000000010 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000200,); runOnlyForDeploymentPostprocessing = 0; };
+C00000000000000000000011 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000201,); runOnlyForDeploymentPostprocessing = 0; };
+
+	};
+	rootObject = 00000000000000000000001A /* Project object */;
+}

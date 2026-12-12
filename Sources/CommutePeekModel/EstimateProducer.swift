@@ -109,13 +109,27 @@ import Observation
             }
         }
     }
+    /// Host-only resolution keeps captured current coordinates out of all shared payloads.
+    public func mapsJourney(for link: MapsHandoff, at now: Date) -> MapsJourney? {
+        guard !stopped, link.session == session,
+              let route = routes.first(where: { $0.id == link.routeID && $0.comparisonVersion == link.revision }),
+              let success = results[route.id]?.lastSuccess, success.requestedAt == link.requestedAt,
+              EstimatePolicy.retained(success.requestedAt, at: now) else { return nil }
+        let origin: SelectedPlace
+        switch route.origin {
+        case .fixed(let place): origin = place
+        case .currentLocation: guard let place = captured[route.id] else { return nil }; origin = place
+        }
+        return MapsJourney(origin: origin, destination: route.destination, mode: route.mode)
+    }
+    public var didPublish: (() -> Void)?
     public func publish() {
         guard !stopped else { return }
         let now = clock(); expire(at: now)
         let snapshot = ResultSnapshot(session: session, publishedAt: now, routes: routes.compactMap { route in
             results[route.id].map { SnapshotRoute(result: $0, originContext: route.origin == .currentLocation ? "Captured previous location" : "Configured starting point", durationBasis: bases[route.id]) }
         })
-        do { try publisher.publish(snapshot); publicationError = nil }
+        do { try publisher.publish(snapshot); publicationError = nil; didPublish?() }
         catch {
             publicationError = "Results could not be shared: \(error.localizedDescription)"
             do { try publisher.purge() } catch { publicationError! += "; previous snapshot could not be removed: \(error.localizedDescription)" }

@@ -6,7 +6,7 @@ This project grew out of a personal test drive of BMAD to explore how an AI-gene
 
 ## Current state
 
-The repository contains a native route-management app, a tested shared result model, planning artifacts, design mockups, research, and experimental Swift code. The product app saves configuration and produces bounded real Apple estimates; menu bar display and widgets remain later work. The native feasibility spike explores a menu bar companion, WidgetKit integration, travel-time estimates, location handling, recent trends, and transit departure times. It is a disposable prototype, not a finished implementation of the planned app.
+The repository contains a native route-management app, a tested shared result model, planning artifacts, design mockups, research, and experimental Swift code. The product app saves configuration and produces bounded real Apple estimates; one-route menu bar display and a configurable small WidgetKit extension are implemented. The native feasibility spike explores a menu bar companion, WidgetKit integration, travel-time estimates, location handling, recent trends, and transit departure times. It is a disposable prototype, not a finished implementation of the planned app.
 
 The product brief and tickets describe intended behavior; they do not mean every feature is implemented. Verification notes record what was tested and what remains uncertain. In particular, the planned handling of a failed refresh while retaining the last successful estimate is not yet implemented in the spike.
 
@@ -40,16 +40,17 @@ To explore the native prototype, follow its [setup and build instructions](spike
 
 ## Product route-management app
 
-The separate product host implements saved route configuration: native Apple place search, explicit driving/transit selection, current or fixed origins, up to five routes, editing, confirmed removal, and persisted drag/keyboard ordering. An app-owned producer calculates sequential estimates, refreshing every five minutes while awake and after wake. Menu bar/widgets remain later work. Only explicit current-origin selection/save requests location permission; saving remains possible without it.
+The separate product host implements saved route configuration: native Apple place search, explicit driving/transit selection, current or fixed origins, up to five routes, editing, confirmed removal, and persisted drag/keyboard ordering. An app-owned producer calculates sequential estimates, refreshing every five minutes while awake and after wake. The menu bar defaults to the first saved route; a small widget selects one route independently. Multi-route popover/star persistence and medium widgets remain later work. Only explicit current-origin selection/save requests location permission; saving remains possible without it.
 
 On macOS 14 or later with Xcode installed:
 
 ```sh
 scripts/build-app.sh
-open build/CommutePeek.app
+scripts/install-app.sh
+open ~/Applications/CommutePeek.app
 ```
 
-The script builds the Swift package release executable and creates an ad-hoc signed app at `build/CommutePeek.app`; no paid membership is needed. It neither installs over nor modifies the disposable spike. Product bundle identity is `de.cschlipf.CommutePeek`.
+The script builds the product Xcode project with an embedded small widget, signed using the configured free Personal Team (`HFK5RUX923`). Override with `scripts/build-app.sh DEVELOPMENT_TEAM=YOURTEAM`. `scripts/build-app.sh CODE_SIGNING_ALLOWED=NO` checks unsigned assembly only. `scripts/install-app.sh` verifies the development signature and installs to `~/Applications/CommutePeek.app`; it never replaces the signature with ad-hoc signing. It neither installs over nor modifies the disposable spike. Product bundle identity is `de.cschlipf.CommutePeek`.
 
 Configuration is versioned JSON at `~/Library/Application Support/CommutePeek/routes.json`. Writes replace the file atomically. An unreadable or invalid configuration is preserved, mutations are blocked, and the window offers Try Again. A failed write leaves saved in-memory routes and committed-change notifications unchanged. Only route configuration, stable route/comparison identities and list order are stored; there are no estimates, current coordinates or history. Keep a copy of this file if you want to back up routes.
 
@@ -63,6 +64,16 @@ Native search depends on Apple's service availability. Synthetic tests do not es
 
 ## Bounded real estimates
 
-The producer preserves comparable last success separately from failures, resets short-lived trend warmup when comparison breaks, and publishes one atomic backup-excluded session snapshot in `~/Library/Caches/CommutePeek/results.json`. Results are current through600s and removed at1800s from successful request start. Relaunch resets all transient data. See the [single sharing contract](_bmad-output/initiative-commutepeek-mvp/tickets/epic-shared-estimates/result-sharing-contract.md) for APIs, exact boundaries, reader validation and observed versus synthetic evidence. Publication errors are exposed by the producer. No surface layouts or App Group consumer are implemented yet.
+The producer preserves comparable last success separately from failures, resets short-lived trend warmup when comparison breaks, and publishes one atomic backup-excluded session snapshot in the product App Group’s `Library/Caches/CommutePeek/results.json`. Results are current through600s and removed at1800s from successful request start. Relaunch resets all transient data. See the [single sharing contract](_bmad-output/initiative-commutepeek-mvp/tickets/epic-shared-estimates/result-sharing-contract.md) for APIs, exact boundaries, reader validation and observed versus synthetic evidence. Publication errors are exposed by the producer. The host mirrors committed saved configuration to the group’s separate `Library/Application Support/CommutePeek/configuration.json`, which remains eligible for backup. No captured current coordinates enter either shared file. Missing group access is an explicit error with no private-directory fallback. The host remains non-sandboxed and preserves the original route configuration path.
 
 A bounded public Stuttgart Hauptbahnhof → Flughafen diagnostic succeeded for native driving and transit; no live ETA history was stored. Permission flows, real five-route/sleep-wake/outage regressions and daily-use acceptance remain unverified. Apple display/cache/derived-data applicability remains unresolved under the existing legal deferral; no supported-release clearance is claimed.
+
+## First glance surfaces
+
+The menu bar/popover and native small widget use the model’s shared projection and formatting. The widget is configured through Edit Widget; a deleted selection asks for replacement and never silently switches routes. It performs no routing or location requests. Both surfaces re-read the authoritative session and current route revision, reject old-session entries, and suppress expired duration/trend/departure. Timelines request the stale, departure and expiry boundaries; macOS decides when widgets actually render.
+
+Widget Maps links contain only route/revision/session/request identity. The host checks the exact retained result and resolves captured current-origin coordinates from host memory; an obsolete link asks for refresh. Fixed-origin journeys retain their saved endpoints. Maps may recalculate directions. No click-time location substitution is used.
+
+Product identities are `de.cschlipf.CommutePeek`, `de.cschlipf.CommutePeek.widget`, URL scheme `commutepeek`, widget kind `CommutePeekSmall`, and group `$(DEVELOPMENT_TEAM).de.cschlipf.CommutePeek`. They do not reuse the spike’s identities. The extension is sandboxed without network or location entitlements. Tests use temporary synthetic fixtures; successful compilation/signing does not prove widget registration or rendering. See the first-glance story plan for observed native evidence and remaining limits.
+
+For read-only owning-process storage diagnostics, run `~/Applications/CommutePeek.app/Contents/MacOS/CommutePeek --diagnose-sharing`. It exits before starting a producer and reports only availability flags/counts, with no route endpoints or estimate payload. The current installed host successfully read its shared empty configuration/session snapshot; widget rendering and real-route surface matching still need native verification because CUA could not obtain the app window.

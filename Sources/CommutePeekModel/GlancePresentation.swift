@@ -1,0 +1,82 @@
+import Foundation
+
+/// Every evaluation re-reads configuration and active session; cached entries carry no trusted result.
+public struct GlancePresentation: Sendable {
+    public let route: RouteConfiguration
+    public let session: UUID?
+    public let result: RoutePresentation?
+    public let originContext: String
+    public init(route: RouteConfiguration, snapshot: ResultSnapshot?, at now: Date, expectedSession: UUID? = nil) {
+        self.route = route
+        let rows = snapshot.flatMap { value in value.validated(session: expectedSession ?? value.session, at: now) }
+        let row = rows?.first { $0.routeID == route.id && $0.comparisonVersion == route.comparisonVersion }
+        session = row == nil ? nil : snapshot?.session
+        result = row?.presentation(at: now)
+        originContext = row?.originContext ?? ""
+    }
+    public var durationText: String {
+        guard let duration = result?.duration else { return result?.isLoading == true ? "Updating…" : "Unavailable" }
+        let text = Self.duration(duration)
+        return result?.availability == .previous ? "Last: \(text)" : text
+    }
+    public var showsWarning: Bool { result?.error != nil || (result?.availability != .current && result?.isLoading != true) }
+    public var symbol: String { route.mode == .driving ? "car.fill" : "tram.fill" }
+    public var trendSymbol: String? {
+        switch result?.trend { case .increasing: "arrow.up"; case .decreasing: "arrow.down"; case .stable: "arrow.right"; case nil: nil }
+    }
+    public func originText(at now: Date) -> String {
+        let origin: String
+        switch route.origin {
+        case .fixed(let place): origin = place.name
+        case .currentLocation: origin = result?.availability == .previous ? "captured previous location" : "current location"
+        }
+        if let departure = result?.actionableDeparture { return "From \(origin) at \(Self.time(departure, relativeTo: now))" }
+        if route.mode == .transit && result?.availability == .current {
+            return "From \(origin) · Departure unavailable"
+        }
+        return "From \(origin)"
+    }
+    public func statusText(at now: Date) -> String {
+        var pieces: [String] = []
+        if let error = result?.error { pieces.append(error.message) }
+        if let date = result?.successfulRequestedAt { pieces.append("Last success \(Self.time(date, relativeTo: now))") }
+        if result?.availability == .previous { pieces.append("Not current") }
+        if result == nil { pieces.append("Open CommutePeek to update this route.") }
+        return pieces.joined(separator: " · ")
+    }
+    public static func duration(_ seconds: TimeInterval) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "Unavailable" }
+        let minutes = Int(min((seconds / 60).rounded(), Double(Int.max / 60)))
+        return minutes >= 60 ? "\(minutes / 60) hr \(minutes % 60) min" : "\(minutes) min"
+    }
+    public static func time(_ date: Date, relativeTo now: Date) -> String {
+        let formatter = DateFormatter(); formatter.timeStyle = .short
+        formatter.dateStyle = Calendar.current.isDate(date, inSameDayAs: now) ? .none : .short
+        return formatter.string(from: date)
+    }
+    public static func transitionDates(snapshot: ResultSnapshot?, after now: Date) -> [Date] {
+        guard let snapshot, snapshot.validated(session: snapshot.session, at: now) != nil else { return [] }
+        var dates = [snapshot.publishedAt.addingTimeInterval(600.001)]
+        for row in snapshot.routes {
+            if let value = row.success {
+                dates += [value.requestedAt.addingTimeInterval(600.001), value.requestedAt.addingTimeInterval(1800)]
+                if let departure = value.departure { dates.append(departure.addingTimeInterval(0.001)) }
+            }
+        }
+        return Array(Set(dates.filter { $0.timeIntervalSinceReferenceDate.isFinite && $0 > now })).sorted()
+    }
+}
+@MainActor public extension SharedContainer {
+    func glance(routeID: RouteID?, at now: Date, readAt: Date? = nil, expectedSession: UUID? = nil, requireSession: Bool = false) throws -> GlancePresentation? {
+        let config = try readConfiguration()
+        let selected = routeID == nil ? config.routes.first : config.routes.first { $0.id == routeID }
+        guard let route = selected else { return nil }
+        // Future WidgetKit pre-rendering may project beyond expiry, but cleanup must
+        // use the actual read time so it cannot erase a currently valid success.
+        let snapshot = try FileResultSnapshots(url: resultsURL).readActive(at: readAt ?? now)
+        // A concurrent committed semantic edit/deletion must invalidate this read too.
+        guard let current = try readConfiguration().routes.first(where: { $0.id == route.id }),
+              current.comparisonVersion == route.comparisonVersion else { return nil }
+        return GlancePresentation(route: current, snapshot: requireSession && expectedSession == nil ? nil : snapshot, at: now, expectedSession: expectedSession)
+    }
+}

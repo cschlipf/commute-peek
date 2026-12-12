@@ -23,3 +23,13 @@ Controlled tests cover 600/600+epsilon, 1800-epsilon/1800, invalid/negative time
 Observed native diagnostic: sequential public Stuttgart Hauptbahnhof(48.7841,9.1816) to Flughafen(48.6909,9.1936) driving and transit calls both succeeded. Transit had finite nonnegative same-response departure→arrival duration. Only outcome flags were retained; no ETA history or fixtures. This is one sampled connection, not broad coverage. No runtime permission prompts were accepted and global location/network settings were unchanged.
 
 Manual native permission, real five-configured-route, sleep/wake, outage, VoiceOver and daily-use acceptance remain unverified here. Native menu/widget rendering and App Group consumers remain later scope.
+
+## Product glance integration — 12 December 2026
+
+The product host now supplies `FileResultSnapshots` with the distinct App Group `Library/Caches/CommutePeek/results.json` URL. `readActive(at:)` discovers the session, validates and expires payloads inside one exclusive coordinated transaction. `SharedContainer` mirrors version-1 committed route configuration separately at `Library/Application Support/CommutePeek/configuration.json`; it is not backup-excluded. Consumers validate configuration and matching revision before projecting results and recheck config after snapshot read. Missing group access fails visibly; no private fallback is used. Original host route persistence remains unchanged.
+
+`GlancePresentation` supplies common duration/status/origin/date formatting and finite future transition dates. Widget entries contain route identity and session only; rendering re-reads authoritative files rather than trusting cached result copies. Old-session entries do not adopt the new session’s values. WidgetKit schedules requested stale/departure/expiry transitions without a punctual-render guarantee.
+
+`MapsHandoff` URLs contain version, route/revision, session and successful request time only. `EstimateProducer.mapsJourney` validates this binding against the retained host result and resolves the captured origin in host memory. Fixed coordinates come from matching current configuration; current coordinates are never shared or replaced with click-time location. Unknown/expired/deleted/foreign bindings are rejected. Widget consumers never issue routing requests.
+
+Future widget entries distinguish wall-clock read/cleanup time from the future display projection time. WidgetView passes actual readAt to SharedContainer.glance; projecting a stale/expired future entry must not physically remove a currently valid success. Cleanup only applies actual wall-clock deadlines. A missing independently valid transit departure is explicitly labelled unavailable without dropping its valid trip duration.

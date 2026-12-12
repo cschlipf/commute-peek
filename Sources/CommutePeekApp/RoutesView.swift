@@ -49,6 +49,12 @@ struct RoutesView: View {
             }
             if let error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
         }.padding(24).frame(minWidth: 580, minHeight: 400)
+            .onReceive(NotificationCenter.default.publisher(for: .editRouteRequested)) { _ in
+                if let route = store.routes.first { editor = EditorSelection(route: route) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .addRouteRequested)) { _ in
+                if store.isLoaded && store.routes.count < 5 { editor = EditorSelection(route: nil) }
+            }
             .sheet(item: $editor) { selection in RouteEditor(store: store, route: selection.route) }
             .confirmationDialog("Remove “\(removal?.name ?? "")”?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible) {
                 if let route = removal { Button("Remove", role: .destructive) { perform { try store.remove(route.id) }; removal = nil } }
@@ -64,3 +70,7 @@ struct RoutesView: View {
         return "\(origin) → \(route.destination.name) · \(route.mode == .driving ? "Driving" : "Transit")"
     }
 }
+
+extension Notification.Name { static let addRouteRequested = Notification.Name("CommutePeek.addRouteRequested") }
+
+extension Notification.Name { static let editRouteRequested = Notification.Name("CommutePeek.editRouteRequested") }

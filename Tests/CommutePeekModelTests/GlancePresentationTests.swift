@@ -1,0 +1,131 @@
+import XCTest
+@testable import CommutePeekModel
+
+@MainActor final class GlancePresentationTests: XCTestCase {
+    let t = Date(timeIntervalSince1970: 10000)
+    func route() -> RouteConfiguration {
+        RouteConfiguration(name: "Airport", destination: SelectedPlace(name: "Airport", address: "", latitude: 48, longitude: 9), origin: .fixed(SelectedPlace(name: "Station", address: "", latitude: 49, longitude: 9)), mode: .transit)
+    }
+    func snapshot(_ route: RouteConfiguration, session: UUID = UUID(), failure: Bool = false) -> ResultSnapshot {
+        var result = RouteResult(routeID: route.id, comparisonVersion: route.comparisonVersion)
+        let token = result.startAttempt(at: t)
+        result.complete(token, with: .success(RouteSuccess(duration: 4320, requestedAt: t, trend: .increasing, departure: t.addingTimeInterval(900))))
+        if failure { let next = result.startAttempt(at: t.addingTimeInterval(300)); result.complete(next, with: .failure(RouteFailure(message: "Throttled"))) }
+        return ResultSnapshot(session: session, publishedAt: t, routes: [SnapshotRoute(result: result, originContext: "Station")])
+    }
+    func testFreshPreviousExpiryAndDepartureBoundaries() {
+        let route = route(), snapshot = snapshot(route)
+        func value(_ age: Double) -> GlancePresentation { GlancePresentation(route: route, snapshot: snapshot, at: t.addingTimeInterval(age)) }
+        XCTAssertEqual(value(600).result?.availability, .current)
+        XCTAssertEqual(value(600.001).result?.availability, .previous)
+        XCTAssertNil(value(600.001).result?.trend); XCTAssertNil(value(600.001).result?.actionableDeparture)
+        XCTAssertNotNil(value(1799.999).result?.duration); XCTAssertNil(value(1800).result?.duration)
+        XCTAssertTrue(value(1800).showsWarning)
+        XCTAssertEqual(value(0).durationText, "1 hr 12 min")
+        let failed = GlancePresentation(route: route, snapshot: self.snapshot(route, failure: true), at: t.addingTimeInterval(300))
+        XCTAssertEqual(failed.durationText, "Last: 1 hr 12 min")
+        XCTAssertTrue(failed.statusText(at: t).contains("Throttled")); XCTAssertNil(failed.trendSymbol)
+        let dates = GlancePresentation.transitionDates(snapshot: snapshot, after: t)
+        XCTAssertTrue(dates.contains(t.addingTimeInterval(1800))); XCTAssertTrue(dates.allSatisfy { $0 > t })
+        var departed = snapshot
+        departed.routes[0].success = RouteSuccess(duration: 100, requestedAt: t, departure: t.addingTimeInterval(10))
+        XCTAssertNotNil(GlancePresentation(route: route, snapshot: departed, at: t.addingTimeInterval(10)).result?.actionableDeparture)
+        XCTAssertNil(GlancePresentation(route: route, snapshot: departed, at: t.addingTimeInterval(10.001)).result?.actionableDeparture)
+    }
+    func testFutureProjectionDoesNotExpireLiveSharedResult() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let container = SharedContainer(root: root), route = route(), snapshot = snapshot(route)
+        try container.writeConfiguration([route])
+        let disk = FileResultSnapshots(url: container.resultsURL)
+        try disk.publish(snapshot)
+        let future = try container.glance(routeID: route.id, at: t.addingTimeInterval(1800), readAt: t,
+                                          expectedSession: snapshot.session, requireSession: true)
+        XCTAssertNil(future?.result?.duration)
+        XCTAssertNotNil(try disk.readActive(at: t)?.routes.first?.success)
+        let currentHostRead = try container.glance(routeID: route.id, at: t)
+        XCTAssertEqual(currentHostRead?.result?.availability, .current)
+        XCTAssertEqual(currentHostRead?.result?.duration, 4320)
+    }
+    func testIndependentTransitDurationLabelsMissingDeparture() {
+        let route = route()
+        var snapshot = snapshot(route)
+        snapshot.routes[0].success = RouteSuccess(duration: 2520, requestedAt: t)
+        snapshot.routes[0].durationBasis = .independentTransit
+        let glance = GlancePresentation(route: route, snapshot: snapshot, at: t)
+        XCTAssertEqual(glance.durationText, "42 min")
+        XCTAssertEqual(glance.originText(at: t), "From Station · Departure unavailable")
+        XCTAssertNil(glance.result?.actionableDeparture)
+    }
+    func testConfigAndSessionRevalidationIncludingCachedEntry() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let container = SharedContainer(root: root), route = route(), snapshot = snapshot(route)
+        try container.writeConfiguration([route]); let disk = FileResultSnapshots(url: container.resultsURL); try disk.publish(snapshot)
+        XCTAssertEqual(try disk.readActive(at: t)?.session, snapshot.session)
+        let pending = try container.glance(routeID: route.id, at: t, requireSession: true)
+        XCTAssertEqual(pending?.route.id, route.id); XCTAssertNil(pending?.result)
+        try disk.purge()
+        let absent = try container.glance(routeID: route.id, at: t, requireSession: true)
+        XCTAssertEqual(absent?.route.id, route.id); XCTAssertEqual(absent?.durationText, "Unavailable")
+        try disk.publish(snapshot)
+        XCTAssertNotNil(try container.glance(routeID: route.id, at: t, expectedSession: snapshot.session)?.result)
+        var edited = route; edited.comparisonVersion = ComparisonVersion("new")
+        try container.writeConfiguration([edited]); XCTAssertNil(try container.glance(routeID: route.id, at: t)?.result)
+        try container.writeConfiguration([]); XCTAssertNil(try container.glance(routeID: route.id, at: t))
+        try container.writeConfiguration([route]); let next = self.snapshot(route); try disk.publish(next)
+        XCTAssertNil(try container.glance(routeID: route.id, at: t, expectedSession: snapshot.session)?.result)
+        XCTAssertEqual(try disk.readActive(at: t)?.session, next.session)
+        XCTAssertNil(try disk.readActive(at: t.addingTimeInterval(1800))?.routes[0].success)
+        let values = try container.resultsURL.resourceValues(forKeys: [.isExcludedFromBackupKey]); XCTAssertEqual(values.isExcludedFromBackup, true)
+        XCTAssertNotEqual(try container.configurationURL.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+    }
+    func testFirstFailureEmptyAndPreviousMapsBinding() async throws {
+        let route = route(), provider = TestProvider(), disk = TestPublisher()
+        var driving = route; driving.mode = .driving
+        let producer = EstimateProducer(provider: provider, location: TestLocation(), publisher: disk, clock: { self.t })
+        producer.configure([driving]); provider.fail = true; await producer.refresh()
+        let failure = GlancePresentation(route: driving, snapshot: disk.snapshots.last, at: t)
+        XCTAssertEqual(failure.durationText, "Unavailable"); XCTAssertNil(failure.mapsHandoff)
+        provider.fail = false; await producer.refresh()
+        let link = try XCTUnwrap(GlancePresentation(route: driving, snapshot: disk.snapshots.last, at: t).mapsHandoff)
+        provider.fail = true; await producer.refresh()
+        XCTAssertNotNil(producer.mapsJourney(for: link, at: t))
+        var edit = driving; edit.mode = .transit; edit.comparisonVersion = ComparisonVersion("changed")
+        producer.configure([edit]); XCTAssertNil(producer.mapsJourney(for: link, at: t))
+        let empty = ResultSnapshot(session: UUID(), publishedAt: t, routes: [])
+        XCTAssertNil(GlancePresentation(route: route, snapshot: empty, at: t).result)
+        XCTAssertThrowsError(try SharedContainer(bundle: Bundle(for: Self.self)))
+    }
+    func testMapsBindingForModesOriginsFailureAndObsoleteLinks() async throws {
+        for mode in TravelMode.allCases {
+            for current in [false, true] {
+                var route = route(); route.mode = mode; if current { route.origin = .currentLocation }
+                let provider = TestProvider(), location = TestLocation(), disk = TestPublisher()
+                // Provider's driving basis is valid only for driving; transit binding is tested via an independent transit provider below.
+                let producer = EstimateProducer(provider: mode == .driving ? provider : TransitProvider(), location: location, publisher: disk, clock: { self.t })
+                producer.configure([route]); await producer.refresh()
+                let glance = GlancePresentation(route: route, snapshot: disk.snapshots.last, at: t)
+                let link = try XCTUnwrap(glance.mapsHandoff)
+                XCTAssertEqual(MapsHandoff(url: link.url), link)
+                let journey = try XCTUnwrap(producer.mapsJourney(for: link, at: t))
+                XCTAssertEqual(journey.mode, mode); XCTAssertEqual(journey.destination, route.destination)
+                XCTAssertEqual(journey.origin, current ? location.place : { if case .fixed(let p) = route.origin { return p }; return location.place }())
+                location.place.latitude = 10
+                XCTAssertEqual(producer.mapsJourney(for: link, at: t)?.origin, journey.origin)
+                XCTAssertNil(producer.mapsJourney(for: link, at: t.addingTimeInterval(1800)))
+                let foreign = MapsHandoff(routeID: route.id, revision: route.comparisonVersion, session: UUID(), requestedAt: t)
+                XCTAssertNil(producer.mapsJourney(for: foreign, at: t))
+                producer.configure([]); XCTAssertNil(producer.mapsJourney(for: link, at: t))
+            }
+        }
+        XCTAssertNil(MapsHandoff(url: URL(string: "commutepeek://maps?v=1")!))
+        XCTAssertEqual(GlancePresentation.duration(3600), "1 hr 0 min")
+        XCTAssertNotEqual(GlancePresentation.time(t.addingTimeInterval(86400), relativeTo: t), GlancePresentation.time(t, relativeTo: t))
+    }
+}
+@MainActor private final class TransitProvider: EstimateProviding {
+    func estimate(route: RouteConfiguration, origin: SelectedPlace, requestedAt: Date) async throws -> ProviderEstimate {
+        ProviderEstimate(duration: 1000, basis: .independentTransit)
+    }
+}

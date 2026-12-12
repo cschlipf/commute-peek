@@ -94,5 +94,22 @@ public struct ResultSnapshot: Codable, Sendable {
             return routes
         }
     }
+    /// Discover and validate the session in the same coordinated transaction.
+    public func readActive(at now: Date) throws -> ResultSnapshot? {
+        try coordinated { target in
+            guard FileManager.default.fileExists(atPath: target.path) else { return nil }
+            let snapshot: ResultSnapshot
+            do { snapshot = try JSONDecoder().decode(ResultSnapshot.self, from: Data(contentsOf: target)) }
+            catch { try remove(target); throw error }
+            guard var routes = snapshot.validated(session: snapshot.session, at: now) else { try remove(target); return nil }
+            var changed = zip(routes, snapshot.routes).contains { $0.isLoading != $1.isLoading }
+            for index in routes.indices where routes[index].success != nil && routes[index].presentation(at: now).duration == nil {
+                routes[index].success = nil; routes[index].expiresAt = nil; changed = true
+            }
+            let cleaned = ResultSnapshot(session: snapshot.session, publishedAt: snapshot.publishedAt, routes: routes)
+            if changed { try write(cleaned, to: target) }
+            return cleaned
+        }
+    }
     public func purge() throws { try coordinated { try remove($0) } }
 }
