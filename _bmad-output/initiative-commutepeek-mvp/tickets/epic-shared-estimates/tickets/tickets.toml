@@ -1,0 +1,27 @@
+# Approved candidate entries; refine before execution.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Letzten erfolgreichen Wert bei Fehlern nachvollziehbar erhalten"
+file = "story-last-success-and-error.md"
+covers = ["CAP-2"]
+after = []
+refine = true
+hitl = false
+
+[[entry]]
+id = 2
+type = "story"
+title = "Get real comparable estimates with bounded shared results"
+description = "Saved routes receive isolated real car or paired transit estimates with honest failure recovery and comparable recent trends. One bounded session/expiry snapshot supplies native consumers without sharing raw comparison history or current coordinates."
+verify = "Exercise mixed fixed/current routes, success/error/recovery, out-of-order callbacks and no overlaps; verify same-response transit 42-minute example and missing-departure fallback rules. Run exact freshness/retention/trend/movement/session/backup-exclusion checks from the brief, including host-absent reads and five configured routes; record the Apple dependency disposition before affected integration."
+covers = ["CAP-2"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+after = [1, "2.1"]
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/initiative-commutepeek-mvp/tickets/epic-shared-estimates/epic-shared-estimates.md", "_bmad-output/initiative-commutepeek-mvp/initiative-commutepeek-mvp.md", "_bmad-output/brief-commutepeek/brief-commutepeek.md", "_bmad-output/initiative-commutepeek-mvp/implementation-backlog-proposal.md"]
+references = ["parent — _bmad-output/initiative-commutepeek-mvp/tickets/epic-shared-estimates/epic-shared-estimates.md", "policies — _bmad-output/brief-commutepeek/brief-commutepeek.md#resolved-mvp-policies--12-december-2026"]

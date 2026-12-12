@@ -1,0 +1,33 @@
+# Approved scope entries, 2026-12-12. Full story criteria still require refinement.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Inspect one real route in the menu bar and small widget"
+description = "The user sees the same real route and honest current or previous result in the native menu bar, popover and small widget, and opens it in Maps. The installed free-team consumers obey the producer session and expiry contract."
+verify = "Install the personal host/widget and show one saved route across both surfaces; check matching identity/timestamp/mode/endpoints, real failure/recovery, empty/Add Route, Maps handoff, trend/departure suppression, expiry while host absent and old-session rejection after restart."
+covers = ["CAP-3"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5", "INV-6"]
+after = ["2.1", "3.2"]
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/initiative-commutepeek-mvp/tickets/epic-glance-surfaces/epic-glance-surfaces.md", "_bmad-output/initiative-commutepeek-mvp/initiative-commutepeek-mvp.md", "_bmad-output/brief-commutepeek/brief-commutepeek.md", "_bmad-output/initiative-commutepeek-mvp/implementation-backlog-proposal.md", "_bmad-output/design-direction-commutepeek/DESIGN.md", "_bmad-output/design-direction-commutepeek/current-mock.md", "_bmad-output/design-direction-commutepeek/commutepeek-consolidated-15.png", "_bmad-output/design-direction-commutepeek/commutepeek-errors-15.png", "_bmad-output/design-direction-commutepeek/commutepeek-coverage-15.png"]
+references = ["parent — _bmad-output/initiative-commutepeek-mvp/tickets/epic-glance-surfaces/epic-glance-surfaces.md", "policies — _bmad-output/brief-commutepeek/brief-commutepeek.md#resolved-mvp-policies--12-december-2026", "design — _bmad-output/design-direction-commutepeek/DESIGN.md", "interactions — _bmad-output/design-direction-commutepeek/current-mock.md#confirmed-decisions--december-12-2026", "mock — _bmad-output/design-direction-commutepeek/commutepeek-consolidated-15.png", "errors — _bmad-output/design-direction-commutepeek/commutepeek-errors-15.png", "coverage — _bmad-output/design-direction-commutepeek/commutepeek-coverage-15.png"]
+
+[[entry]]
+id = 2
+type = "story"
+title = "Inspect several routes with independent selections"
+description = "The user inspects up to five routes, star-selects one menu bar route and independently configures small or two-distinct-route medium widgets. Reordering and removal preserve the accepted explicit-selection and replacement behavior."
+verify = "Configure five real routes and mixed modes/origins; verify isolated errors, persisted star selection without requests or popover closure, independent widget slots, reorder preservation, menu next/wraparound deletion fallback and affected-slot-only replacement. Exercise no routes, keyboard/VoiceOver, long strings, hours/minutes, day changes, Dark Mode and actual system tint."
+covers = ["CAP-3"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5", "INV-6"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/initiative-commutepeek-mvp/tickets/epic-glance-surfaces/epic-glance-surfaces.md", "_bmad-output/initiative-commutepeek-mvp/initiative-commutepeek-mvp.md", "_bmad-output/brief-commutepeek/brief-commutepeek.md", "_bmad-output/initiative-commutepeek-mvp/implementation-backlog-proposal.md", "_bmad-output/design-direction-commutepeek/DESIGN.md", "_bmad-output/design-direction-commutepeek/current-mock.md", "_bmad-output/design-direction-commutepeek/commutepeek-consolidated-15.png", "_bmad-output/design-direction-commutepeek/commutepeek-errors-15.png", "_bmad-output/design-direction-commutepeek/commutepeek-coverage-15.png"]
+references = ["parent — _bmad-output/initiative-commutepeek-mvp/tickets/epic-glance-surfaces/epic-glance-surfaces.md", "policies — _bmad-output/brief-commutepeek/brief-commutepeek.md#resolved-mvp-policies--12-december-2026", "design — _bmad-output/design-direction-commutepeek/DESIGN.md", "interactions — _bmad-output/design-direction-commutepeek/current-mock.md#confirmed-decisions--december-12-2026", "mock — _bmad-output/design-direction-commutepeek/commutepeek-consolidated-15.png", "errors — _bmad-output/design-direction-commutepeek/commutepeek-errors-15.png", "coverage — _bmad-output/design-direction-commutepeek/commutepeek-coverage-15.png"]

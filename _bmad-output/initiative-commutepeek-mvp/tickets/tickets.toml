@@ -1,9 +1,42 @@
-[[entry]]
-id = 1
-type = "story"
-title = "Letzten erfolgreichen Wert bei Fehlern nachvollziehbar erhalten"
-file = "story-last-success-and-error.md"
+# Approved 2026-12-12. One capability owner per epic; story prerequisites pin provider outputs.
+# Former initiative leaf id 1 remains reserved; new epic IDs start at 2.
+next_id = 6
+
+[[epic]]
+id = 2
+slug = "epic-saved-routes"
+title = "Save and manage usual routes"
+description = "The user saves, edits, removes and reorders up to five routes, with configuration surviving restart. It supplies stable route identities and configuration changes to the estimates and display capabilities."
+covers = ["CAP-1"]
+okrs = []
+invariants = ["INV-1", "INV-5"]
+
+[[epic]]
+id = 3
+slug = "epic-shared-estimates"
+title = "Get comparable estimates with honest failure state"
+description = "Saved routes receive isolated car or transit estimates, bounded recent trends and an explicitly non-current previous success on failure. Shared consumers receive one session-bound result with the resolved freshness and expiry rules."
 covers = ["CAP-2"]
-after = []
-refine = true
-hitl = false
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+after = [{ epic = 2, needs = "saved route identities, endpoints, mode and configuration-change notifications for producer integration; the existing pure model story does not consume these" }]
+
+[[epic]]
+id = 4
+slug = "epic-glance-surfaces"
+title = "Inspect routes in the menu bar and desktop widgets"
+description = "The user inspects matching results in the popover, selected menu bar route and independently configured small or medium widgets, then opens the intended route in Maps. Explicit selections survive reordering and follow the accepted deletion rules."
+covers = ["CAP-3"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5", "INV-6"]
+after = [{ epic = 2, needs = "saved routes, order and deletion/change events" }, { epic = 3, needs = "shared presentation, session identity and expiry contract, and real producer results" }]
+
+[[epic]]
+id = 5
+slug = "epic-daily-use-acceptance"
+title = "Establish personal daily-use suitability"
+description = "The user receives evidence for representative Stuttgart connections, installed-app recovery and the two usual routes, and records a daily-use judgment. It consumes the working app; ordinary feature verification and installation remain with the delivering stories."
+covers = ["CAP-4"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+after = [{ epic = 4, needs = "installed integrated menu bar and widget journeys with feature-level verification" }, { epic = 3, needs = "producer recovery, transit and bounded-result verification evidence" }]

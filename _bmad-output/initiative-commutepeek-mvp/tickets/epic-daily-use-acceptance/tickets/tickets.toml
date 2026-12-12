@@ -1,0 +1,17 @@
+# Approved scope entries, 2026-12-12. Full story criteria still require refinement.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Establish usefulness on the usual routes"
+description = "The user confirms the actual two usual routes and judges the installed app after daily use. Representative Stuttgart journeys and recovery checks record supported behavior, failures and limitations rather than infer acceptance from the spike."
+verify = "Record real car/bus/U-Bahn/S-Bahn/transfer coverage, permissions/fixed-current isolation, offline/recovery, restart, sleep/wake and physical movement evidence. Confirm the actual second route and record the user’s daily-use judgment; missing judgment, missing route input or unresolved supported-release permission dependency is not a pass."
+covers = ["CAP-4"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+after = ["4.2", "3.2"]
+hitl = true
+risk = "medium"
+refine = true
+context = ["_bmad-output/initiative-commutepeek-mvp/tickets/epic-daily-use-acceptance/epic-daily-use-acceptance.md", "_bmad-output/initiative-commutepeek-mvp/initiative-commutepeek-mvp.md", "_bmad-output/brief-commutepeek/brief-commutepeek.md", "_bmad-output/initiative-commutepeek-mvp/implementation-backlog-proposal.md"]
+references = ["parent — _bmad-output/initiative-commutepeek-mvp/tickets/epic-daily-use-acceptance/epic-daily-use-acceptance.md", "policies — _bmad-output/brief-commutepeek/brief-commutepeek.md#resolved-mvp-policies--12-december-2026"]

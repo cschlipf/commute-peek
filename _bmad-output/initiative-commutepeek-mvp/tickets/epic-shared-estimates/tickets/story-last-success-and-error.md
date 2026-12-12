@@ -2,11 +2,12 @@
 id: 1
 type: story
 title: Letzten erfolgreichen Wert bei Fehlern nachvollziehbar erhalten
-parent: initiative-commutepeek-mvp
+parent: epic-shared-estimates
 covers: [CAP-2]
 okrs: []
 invariants: [INV-1, INV-2, INV-3, INV-4, INV-5]
 context:
+  - _bmad-output/initiative-commutepeek-mvp/tickets/epic-shared-estimates/epic-shared-estimates.md
   - _bmad-output/brief-commutepeek/brief-commutepeek.md
   - _bmad-output/initiative-commutepeek-mvp/initiative-commutepeek-mvp.md
   - _bmad-output/initiative-commutepeek-mvp/mvp-implementation-plan.md
@@ -95,7 +96,7 @@ Verify: Ein Testlauf spielt diese Tabelle ab und endet nur erfolgreich, wenn sä
 
 ## References
 
-- parent — _bmad-output/initiative-commutepeek-mvp/initiative-commutepeek-mvp.md, CAP-2 und INV-2/3
+- parent — _bmad-output/initiative-commutepeek-mvp/tickets/epic-shared-estimates/epic-shared-estimates.md
 - brief — _bmad-output/brief-commutepeek/brief-commutepeek.md, SC-3/7/8/9 und Fehlerregel
 - planning — _bmad-output/initiative-commutepeek-mvp/mvp-implementation-plan.md, erster Lieferungsschritt und Speichergrenzen
 
@@ -104,7 +105,9 @@ Verify: Ein Testlauf spielt diese Tabelle ab und endet nur erfolgreich, wenn sä
 - Decision: Nutzer beauftragt nur Story-Ausarbeitung, keinen Produktcode.
 - Decision: Die rechtliche Prüfung bleibt zurückgestellt, keine neue rechtliche Aussage.
 - Risiko: mittel; falsche Zuordnung oder Aktualitätskennzeichnung könnte eine alte Schätzung als neu erscheinen lassen.
-- Die vier offenen Initiativentscheidungen bleiben bestehen. Diese Modellstory legt weder visuelles Layout noch eine Aufbewahrungsfrist fest.
+- Decision: 2026-12-12 Die Produktgrenzen sind im Brief entschieden. Diese Modellstory implementiert weiterhin weder visuelles Layout noch konkrete Aufbewahrungsfristen; Alterung und Invalidierung bleiben Eingaben.
 - Nach Freigabe der Kriterien kann die Modellstory umgesetzt werden. Die spätere Oberflächen-/Produktintegration ist damit nicht automatisch freigegeben.
 
 - Decision: 2026-12-12 Nutzer hat Anforderungen und Verifikation mit „Sieht gut aus“ freigegeben. Keine Freigabe zum Start der Implementierung.
+
+- Decision: 2026-12-12 Nutzer genehmigte die Backlog-Struktur. Modellstory unter Shared estimates verschoben; Kriterien, Verifikation, Freigabe und leere Abhängigkeiten bleiben erhalten. Kein Implementierungsstart.

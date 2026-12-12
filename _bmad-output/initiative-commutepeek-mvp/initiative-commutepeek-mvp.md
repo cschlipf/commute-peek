@@ -7,6 +7,7 @@ sources:
   - _bmad-output/design-direction-commutepeek/current-mock.md
 companions:
   - _bmad-output/initiative-commutepeek-mvp/mvp-implementation-plan.md
+  - _bmad-output/initiative-commutepeek-mvp/implementation-backlog-proposal.md
 ---
 # CommutePeek macOS MVP for daily use
 
@@ -60,6 +61,21 @@ Verification must cover the exact 10-minute freshness, 30-minute retention, 35-m
 ## Boundaries
 Personal macOS use first; no public distribution, iOS port, alternative providers, learned long-term baseline, delay/cancellation rating or embedded navigation. BL-1 iOS remains later backlog. Do not start a launch or legal review implicitly.
 
+Touch points: MapKit place search is consumed by saved routes; MapKit routing and CoreLocation by shared estimates; Apple Maps handoff, WidgetKit and free Personal Team/App Group setup by glance surfaces. These services are configured or consumed, not built as separate capabilities.
+
+## Approved implementation backlog — 12 December 2026
+
+The [approved backlog](implementation-backlog-proposal.md) records the six-story implementation order and policy checks. The [active index](tickets/tickets.toml) assigns one capability per epic:
+
+| Epic | Capability | State |
+|---|---|---|
+| [Save and manage usual routes](tickets/epic-saved-routes/epic-saved-routes.md) | CAP-1 | Scope approved; unrefined |
+| [Comparable estimates and honest failure state](tickets/epic-shared-estimates/epic-shared-estimates.md) | CAP-2 | Scope approved; existing model story refined, integration entry unrefined |
+| [Menu bar and desktop widgets](tickets/epic-glance-surfaces/epic-glance-surfaces.md) | CAP-3 | Scope approved; unrefined |
+| [Personal daily-use suitability](tickets/epic-daily-use-acceptance/epic-daily-use-acceptance.md) | CAP-4 | Scope approved; unrefined |
+
+The model story remains independently ready with no prerequisites. Five later entries are planned with refinement required; producer integration waits for model and saved routes, native consumers wait for the producer contract, and daily-use acceptance waits for the integrated surfaces. No implementation is authorized by this backlog approval.
+
 ## References
 - brief — _bmad-output/brief-commutepeek/brief-commutepeek.md
 - design draft — _bmad-output/design-direction-commutepeek/current-mock.md
@@ -74,6 +90,9 @@ Personal macOS use first; no public distribution, iOS port, alternative provider
 - Decision: Fresh through10min; non-current immediately on failure; last success expires at30min. Temporary sharing is bounded and backup-excluded; no result/history reuse after host relaunch. Apple permission remains an external dependency, not a TTL-based clearance.
 - Decision: Movement>250m from the captured last-success origin invalidates that value; unknown origin permits only a labelled non-current previous value before expiry. Restart preserves configuration/selections only. See the brief for full rules.
 
-- Decision: 2026-12-12 Story1 is a model-only verification contract for the result/error part of CAP-2, explicitly requested by the user. Other capabilities remain unsliced; this is not a complete initiative breakdown.
+- Decision: 2026-12-12 The original Story1 is a model-only verification contract for the result/error part of CAP-2, explicitly requested by the user. Its approved criteria remain unchanged under Shared estimates as story 3.1.
 
 - Decision: 2026-12-12 user requested alignment of the brief, initiative and implementation plan only. No implementation is authorized or started by this update.
+- Decision: 2026-12-12 user approved Sofia's four-capability split and six-story build order and instructed creation/commit of the backlog. Four epic envelopes and six entries are registered; full new story criteria remain unapproved. No product implementation is started.
+- Decision: Saved routes owns configuration/identity/change events; shared estimates owns producer/trend/session-expiry publishing; glance surfaces owns consumers/selections/Maps; daily-use acceptance owns actual-route evidence and user judgment. Setup, installation and feature verification remain with delivering stories.
+- Decision: The independent model may start first. Producer integration depends on model and saved routes; first native glance depends on the producer snapshot contract; multi-route selection follows first glance; acceptance follows integrated feature delivery. Exact prerequisites live on consuming entries, without a whole-epic gate on the model.

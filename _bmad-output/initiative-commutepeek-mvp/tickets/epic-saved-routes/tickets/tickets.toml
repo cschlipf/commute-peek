@@ -1,0 +1,17 @@
+# Approved scope entries, 2026-12-12. Full story criteria still require refinement.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Save and manage usual routes"
+description = "The user creates, edits, removes and reorders up to five saved routes, choosing a destination, mode and current or fixed origin. Configuration and stable identities survive restart and feed the estimate producer."
+verify = "Save two distinct routes and restart; exercise five-route capacity, rejected sixth, edit/cancel, confirmed removal, drag and keyboard reordering, and saving with location denied. Confirm stable IDs and semantic change/deletion events."
+covers = ["CAP-1"]
+okrs = []
+invariants = ["INV-1", "INV-5"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+context = ["_bmad-output/initiative-commutepeek-mvp/tickets/epic-saved-routes/epic-saved-routes.md", "_bmad-output/initiative-commutepeek-mvp/initiative-commutepeek-mvp.md", "_bmad-output/brief-commutepeek/brief-commutepeek.md", "_bmad-output/initiative-commutepeek-mvp/implementation-backlog-proposal.md", "_bmad-output/design-direction-commutepeek/DESIGN.md", "_bmad-output/design-direction-commutepeek/current-mock.md", "_bmad-output/design-direction-commutepeek/commutepeek-consolidated-15.png", "_bmad-output/design-direction-commutepeek/commutepeek-errors-15.png", "_bmad-output/design-direction-commutepeek/commutepeek-coverage-15.png"]
+references = ["parent — _bmad-output/initiative-commutepeek-mvp/tickets/epic-saved-routes/epic-saved-routes.md", "policies — _bmad-output/brief-commutepeek/brief-commutepeek.md#resolved-mvp-policies--12-december-2026", "design — _bmad-output/design-direction-commutepeek/DESIGN.md", "interactions — _bmad-output/design-direction-commutepeek/current-mock.md#confirmed-decisions--december-12-2026", "mock — _bmad-output/design-direction-commutepeek/commutepeek-consolidated-15.png", "errors — _bmad-output/design-direction-commutepeek/commutepeek-errors-15.png", "coverage — _bmad-output/design-direction-commutepeek/commutepeek-coverage-15.png"]

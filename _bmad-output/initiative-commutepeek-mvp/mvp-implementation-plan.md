@@ -1,6 +1,6 @@
 # MVP implementation sequence
 
-Status: planning draft aligned with accepted mock 15, 12 December 2026. This update authorizes documentation only; do not start implementation. Parent: [CommutePeek MVP](initiative-commutepeek-mvp.md). No implementation dates or effort estimates promised; no production stories marked ready before their dependencies are settled.
+Status: backlog split/order approved and registered, 12 December 2026. This update authorizes documentation and backlog commit only; do not start implementation. Parent: [CommutePeek MVP](initiative-commutepeek-mvp.md). No implementation dates or effort estimates promised; only the original model story has approved full criteria.
 
 ## Spike close
 
@@ -28,7 +28,7 @@ Not blockers for planning: unmeasured broad accuracy, physical movement trial, g
 | 5 | Product WidgetKit surfaces: small one route, medium two distinct independently selected routes | Real data in accepted sizes; long names/durations/day changes; error/previous success fit; deleted selection requests replacement only in affected slot; no misleading arrows/departure | Slice3; mock 15 widget rules accepted; native WidgetKit configuration/rendering validation required |
 | 6 | Installable personal-use build and daily-use verification | Same free team, app restart, five-minute awake target, widget system limits, offline/recovery, location/sleep regressions, user judgment | Slices1–5; actual usual second destination supplied for final evaluation |
 
-First thin vertical slice should prove one saved journey → real estimate → last-success/error rendering on both surfaces before expanding to all five. Slice numbers are a proposed build order, not created or started tickets.
+The first thin vertical slice proves one saved route → real estimate → last-success/error rendering on both surfaces before expanding to all five. The table above describes delivery responsibilities; the [approved six-story backlog](implementation-backlog-proposal.md) and [active epic index](tickets/tickets.toml) now own the actual breakdown. Trend and minimal snapshot/session/expiry publishing belong to Real estimates before native First glance consumers; feature installation remains with its delivering story. Five entries are planned and require refinement; none has started.
 
 ## Accepted design to preserve — mock 15
 
@@ -60,9 +60,9 @@ The first model-only result/error story already has approved requirements and ve
 
 No product code, build, install or runtime trial is authorized by this planning update. Wait for an explicit implementation instruction before starting the first story.
 
-## First story draft
+## Approved first story
 
-[Letzten erfolgreichen Wert bei Fehlern nachvollziehbar erhalten](tickets/story-last-success-and-error.md) is registered as entry1, covering only the result/error contract of CAP-2. Its requirements and verification were approved on 12 December; its model-only scope is ready for an explicit implementation instruction but has not started. Freshness/invalidating comparison arrive as inputs; product TTL, moving-origin policy and restart retention are now decided in the brief but remain outside the model story’s implementation scope, and does not implement the now-accepted mock 15 UI layouts. The later vertical integration still needs the remaining slices above. No product code was changed.
+[Letzten erfolgreichen Wert bei Fehlern nachvollziehbar erhalten](tickets/epic-shared-estimates/tickets/story-last-success-and-error.md) is now story 3.1 under Shared estimates, covering only the result/error contract of CAP-2. Its requirements and verification were approved on 12 December and preserved through the move; its model-only scope remains ready for an explicit implementation instruction but has not started. Freshness/invalidating comparison arrive as inputs; product TTL, moving-origin policy and restart retention are decided in the brief but remain outside this model story's implementation scope. It does not implement the mock 15 UI layouts. The five other scope entries still require refinement. No product code was changed.
 
 ## Policy verification before affected integration
 
