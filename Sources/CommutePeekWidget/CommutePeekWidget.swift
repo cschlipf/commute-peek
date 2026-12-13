@@ -30,11 +30,13 @@ struct WidgetView: View {
         let readAt = Date()
         let now = max(readAt, entry.date)
         let container = try? SharedContainer()
-        let count = family == .systemMedium ? 2 : 1
+        let count = family == .systemLarge ? 5 : (family == .systemMedium ? 2 : 1)
         let contents = container?.orderedWidgetContents(count: count, at: now, readAt: readAt, expectedSession: entry.session)
             ?? Array(repeating: .recovery(.storageUnavailable), count: count)
         Group {
-            if family == .systemMedium {
+            if family == .systemLarge {
+                LargeWidgetContent(contents: contents, now: now)
+            } else if family == .systemMedium {
                 MediumWidgetContent(contents: contents, now: now)
             } else {
                 SmallWidgetContent(content: contents.first ?? .recovery(.storageUnavailable), now: now)
@@ -89,8 +91,8 @@ struct CommutePeekWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { WidgetView(entry: $0) }
             .configurationDisplayName("CommutePeek")
-            .description("Your first route in Small and first two routes in Medium. Reorder routes in CommutePeek to change them.")
-            .supportedFamilies([.systemSmall, .systemMedium])
+            .description("Your first route in Small, first two in Medium, and all saved routes in Large. Reorder routes in CommutePeek.")
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
@@ -150,13 +152,14 @@ struct MediumWidgetContent: View {
 struct WidgetOrigin: View {
     let glance: GlancePresentation
     let now: Date
+    var font: Font = .caption
     var body: some View {
         HStack(spacing: 3) {
             Text(glance.originLabel).lineLimit(1).truncationMode(.tail).frame(minWidth: 0, alignment: .leading)
             if let departure = glance.departureLabel(at: now) {
                 Text(departure).fixedSize(horizontal: true, vertical: false).layoutPriority(1)
             }
-        }.font(.caption).accessibilityElement(children: .ignore)
+        }.font(font).accessibilityElement(children: .ignore)
             .accessibilityLabel(glance.originText(at: now)).help(glance.originText(at: now))
     }
 }
@@ -168,5 +171,81 @@ private struct GuardedMapsRow<Content: View>: View {
     var body: some View {
         if let url { Link(destination: url, label: content) }
         else { content() }
+    }
+}
+
+/// Pure content: no storage/provider access, also used by synthetic render checks.
+struct LargeWidgetContent: View {
+    let contents: [WidgetRouteContent]
+    let now: Date
+    private var routes: [GlancePresentation] {
+        Array(contents.compactMap { if case .glance(let glance) = $0 { glance } else { nil } }.prefix(5))
+    }
+    private var storageUnavailable: Bool {
+        contents.contains { if case .recovery(.storageUnavailable) = $0 { true } else { false } }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("CommutePeek").fontWeight(.semibold)
+                Spacer()
+                if !storageUnavailable { Text("\(routes.count) \(routes.count == 1 ? "route" : "routes")") }
+            }.font(.system(size: 13)).foregroundStyle(.secondary)
+            if storageUnavailable {
+                Text("Shared storage unavailable").font(.headline)
+                Text(WidgetRecovery.storageUnavailable.message).font(.caption).foregroundStyle(.secondary)
+            } else if routes.isEmpty {
+                Text("No saved routes").font(.headline)
+                Text(WidgetRecovery.noSavedRoutes.message).font(.caption).foregroundStyle(.secondary)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(routes.enumerated()), id: \.element.route.id) { index, glance in
+                        if index > 0 { Divider() }
+                        LargeWidgetRow(glance: glance, now: now)
+                            .frame(maxHeight: 62)
+                    }
+                }.frame(maxHeight: .infinity, alignment: .top)
+            }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+private struct LargeWidgetRow: View {
+    let glance: GlancePresentation
+    let now: Date
+    var body: some View {
+        GuardedMapsRow(url: glance.mapsHandoff?.url) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: glance.symbol).foregroundStyle(.blue).frame(width: 20)
+                    Text(glance.route.name).lineLimit(1).truncationMode(.tail)
+                    Spacer(minLength: 0)
+                    HStack(spacing: 4) {
+                        Text(glance.durationText)
+                        if let symbol = glance.trendSymbol {
+                            Image(systemName: symbol).foregroundStyle(glance.route.mode == .driving ? (glance.result?.trend == .increasing ? Color.orange : (glance.result?.trend == .decreasing ? Color.green : Color.secondary)) : Color.secondary)
+                        }
+                    }.fixedSize(horizontal: true, vertical: false).layoutPriority(1)
+                }.font(.system(size: 16, weight: .semibold))
+                // The departure keeps its complete date while only the origin truncates.
+                WidgetOrigin(glance: glance, now: now, font: .system(size: 11))
+                    .foregroundStyle(.secondary).padding(.leading, 26)
+                VStack(alignment: .leading, spacing: 0) {
+                    if let error = glance.widgetErrorSummary {
+                        Text(error).lineLimit(1).truncationMode(.tail)
+                    }
+                    if let success = glance.successfulStatusText(at: now) {
+                        Text(success + (glance.result?.availability == .previous ? " · Not current" : ""))
+                            .lineLimit(1).minimumScaleFactor(0.85)
+                    } else if glance.result?.error == nil {
+                        Text(glance.statusText(at: now)).lineLimit(1)
+                    }
+                }.font(.system(size: 10)).foregroundStyle(.secondary).padding(.leading, 26)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(glance.mapsHandoff == nil ? glance.route.name : "Open Maps for route: \(glance.route.name)")
+            .accessibilityValue("\(glance.route.mode.rawValue). \(glance.accessibilitySummary(at: now))")
+            .help("\(glance.route.mode.rawValue). \(glance.helpText(at: now))")
     }
 }

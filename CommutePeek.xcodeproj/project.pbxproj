@@ -199,7 +199,7 @@ A00000000000000000000100 = {isa = PBXFileReference; lastKnownFileType = sourceco
 		000000000000000000000018 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 			};
 			name = Debug;
 		};

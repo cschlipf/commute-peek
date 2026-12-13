@@ -31,7 +31,7 @@ public enum WidgetRouteContent: Sendable {
     /// Read the snapshot first, then resolve all positions against one atomic current
     /// configuration read. Cached timeline entries contain no route preferences/IDs.
     func orderedWidgetContents(count: Int, at now: Date, readAt: Date, expectedSession: UUID?) -> [WidgetRouteContent] {
-        let count = max(0, min(count, 2))
+        let count = max(0, min(count, 5))
         do {
             let snapshot = try FileResultSnapshots(url: resultsURL).readActive(at: readAt)
             let routes = try readConfiguration().routes

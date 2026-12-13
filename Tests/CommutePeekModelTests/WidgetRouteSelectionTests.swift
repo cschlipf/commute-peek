@@ -16,15 +16,15 @@ import XCTest
         })
         try FileResultSnapshots(url: container.resultsURL).publish(snapshot)
         func contents(_ expected: UUID? = session) -> [WidgetRouteContent] {
-            container.orderedWidgetContents(count: 2, at: now, readAt: now, expectedSession: expected)
+            container.orderedWidgetContents(count: 5, at: now, readAt: now, expectedSession: expected)
         }
         func glance(_ content: WidgetRouteContent) -> GlancePresentation? { if case .glance(let value) = content { value } else { nil } }
         func recovery(_ content: WidgetRouteContent) -> WidgetRecovery? { if case .recovery(let value) = content { value } else { nil } }
         for count in [0, 1, 2, 5] {
             try container.writeConfiguration(Array(routes.prefix(count)))
             let rows = contents()
-            XCTAssertEqual(rows.count, 2)
-            for index in 0..<2 {
+            XCTAssertEqual(rows.count, 5)
+            for index in 0..<5 {
                 if index < count {
                     XCTAssertEqual(glance(rows[index])?.route.id, routes[index].id)
                     XCTAssertNotNil(glance(rows[index])?.mapsHandoff)
@@ -33,13 +33,21 @@ import XCTest
         }
         // An existing timeline's session is reused; it carries no IDs that can override a new order.
         try container.writeConfiguration([routes[4], routes[2], routes[0]])
-        XCTAssertEqual(contents().compactMap { glance($0)?.route.id }, [routes[4].id, routes[2].id])
+        XCTAssertEqual(contents().compactMap { glance($0)?.route.id }, [routes[4].id, routes[2].id, routes[0].id])
         let restarted = SharedContainer(root: root)
         XCTAssertEqual(restarted.orderedWidgetContents(count: 1, at: now, readAt: now, expectedSession: session).compactMap { glance($0)?.route.id }, [routes[4].id])
         try container.writeConfiguration([routes[2], routes[0]])
         XCTAssertEqual(contents().compactMap { glance($0)?.route.id }, [routes[2].id, routes[0].id])
         XCTAssertTrue(contents(UUID()).compactMap { glance($0) }.allSatisfy { $0.result == nil && $0.mapsHandoff == nil })
         XCTAssertTrue(contents(nil).compactMap { glance($0) }.allSatisfy { $0.result == nil })
+        // Cosmetic edits retain each row's own accepted result; semantic edits do not.
+        var renamed = routes[2]
+        renamed.name = "Cosmetic rename"
+        try container.writeConfiguration([renamed, routes[0]])
+        XCTAssertEqual(glance(contents()[0])?.route.name, "Cosmetic rename")
+        XCTAssertNotNil(glance(contents()[0])?.result)
+        XCTAssertEqual(container.orderedWidgetContents(count: 99, at: now, readAt: now, expectedSession: session).count, 5)
+        XCTAssertTrue(container.orderedWidgetContents(count: -1, at: now, readAt: now, expectedSession: session).isEmpty)
         var edited = routes[2]
         edited.destination = SelectedPlace(name: "Changed", address: "", latitude: 49, longitude: 10)
         // RouteStore assigns a new comparison revision for semantic edits.
@@ -48,7 +56,7 @@ import XCTest
         XCTAssertNil(glance(contents()[0])?.result)
         XCTAssertNotNil(glance(contents()[1])?.result)
         try Data("invalid".utf8).write(to: container.configurationURL)
-        XCTAssertEqual(recovery(contents()[0]), .storageUnavailable)
+        XCTAssertEqual(contents().compactMap { recovery($0) }, Array(repeating: .storageUnavailable, count: 5))
     }
     func testRemovalGuidanceExplainsOrderedPromotionAndSetup() {
         let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)
