@@ -12,7 +12,7 @@ import Darwin
     }
     var body: some Scene {
         Window("Routes — CommutePeek", id: "routes") {
-            RoutesView(store: controller.store, reload: controller.reloadRoutes)
+            RoutesView(store: controller.store, menuSelection: controller.menuSelection, reload: controller.reloadRoutes)
 
         }.defaultSize(width: 640, height: 520)
         MenuBarExtra {
@@ -21,13 +21,14 @@ import Darwin
             let now = controller.evaluationDate
             let glance = controller.glance(at: now)
                 HStack(spacing: 4) {
-                    Image(systemName: glance?.showsWarning == true ? "exclamationmark.triangle" : (glance?.symbol ?? "point.topleft.down.to.point.bottomright.curvepath"))
+                    Image(systemName: glance?.symbol ?? "point.topleft.down.to.point.bottomright.curvepath")
+                    if glance?.showsWarning == true { Image(systemName: "exclamationmark.triangle") }
                     if let glance { Text(glance.durationText) }
                     if let glance, let symbol = glance.trendSymbol {
                         Image(systemName: symbol).foregroundStyle(glance.route.mode == .driving ? (glance.result?.trend == .increasing ? Color.orange : (glance.result?.trend == .decreasing ? Color.green : Color.secondary)) : Color.secondary)
                     }
                 }
-                    .help(glance.map { "\($0.route.name) · \($0.statusText(at: now))" } ?? "CommutePeek — Add Route")
+                    .help(glance.map { $0.helpText(at: now) } ?? "CommutePeek — Add Route")
         }.menuBarExtraStyle(.window)
     }
 }

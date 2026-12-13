@@ -4,6 +4,7 @@ import CommutePeekModel
 private struct EditorSelection: Identifiable { let id = UUID(); let route: RouteConfiguration? }
 struct RoutesView: View {
     let store: RouteStore
+    let menuSelection: MenuRouteSelection
     let reload: () -> Void
     @State private var editor: EditorSelection?
     @State private var removal: RouteConfiguration?
@@ -22,17 +23,16 @@ struct RoutesView: View {
                     List {
                         ForEach(Array(store.routes.enumerated()), id: \.element.id) { index, route in
                             HStack(spacing: 10) {
-                                Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).help("Drag to reorder")
-                                Image(systemName: route.mode == .driving ? "car.fill" : "tram.fill").foregroundStyle(.blue)
-                                VStack(alignment: .leading) {
-                                    Text(route.name).fontWeight(.semibold).lineLimit(1).help(route.name)
-                                    Text(summary(route)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                                }
-                                Spacer()
                                 Menu {
                                     Button("Move Up") { perform { try store.move(route.id, to: index - 1) } }.disabled(index == 0)
                                     Button("Move Down") { perform { try store.move(route.id, to: index + 1) } }.disabled(index == store.routes.count - 1)
-                                } label: { Image(systemName: "arrow.up.arrow.down") }.help("Reorder route: \(route.name)").accessibilityLabel("Reorder route: \(route.name)")
+                                } label: { Image(systemName: "line.3.horizontal").frame(width: 24, height: 32) }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Drag to reorder or choose Move Up / Move Down. Route: \(route.name)").accessibilityLabel("Reorder route: \(route.name)")
+                                Image(systemName: route.mode == .driving ? "car.fill" : "tram.fill").foregroundStyle(.blue)
+                                VStack(alignment: .leading) {
+                                    Text(route.name).font(.system(size: 16, weight: .semibold)).lineLimit(1).help(route.name)
+                                    Text(summary(route)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                }
+                                Spacer()
                                 Button { editor = EditorSelection(route: route) } label: { Image(systemName: "square.and.pencil").frame(width: 32, height: 32) }
                                     .help("Edit route: \(route.name)").accessibilityLabel("Edit route: \(route.name)")
                                 Button { removal = route } label: { Image(systemName: "trash").frame(width: 32, height: 32) }
@@ -60,7 +60,7 @@ struct RoutesView: View {
             .confirmationDialog("Remove “\(removal?.name ?? "")”?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible) {
                 if let route = removal { Button("Remove", role: .destructive) { perform { try store.remove(route.id) }; removal = nil } }
                 Button("Cancel", role: .cancel) { removal = nil }
-            } message: { Text("This route will be removed from your saved routes.") }
+            } message: { Text(removal.map { MenuRouteSelection.removalMessage(for: $0.id, selected: menuSelection.routeID, routes: store.routes) } ?? "") }
     }
     private func perform(_ action: () throws -> Void) {
         do { try action(); error = nil } catch { self.error = "Could not save changes: \(error.localizedDescription)" }

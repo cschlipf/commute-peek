@@ -49,26 +49,51 @@ struct WidgetView: View {
         let readAt = Date()
         let now = max(readAt, entry.date)
         let container = try? SharedContainer()
-        let glance = entry.routeID.flatMap { id in try? container?.glance(routeID: RouteID(id), at: now, readAt: readAt, expectedSession: entry.session, requireSession: true) }
-        VStack(alignment: .leading, spacing: 6) {
+        let content = container?.widgetContents(ids: [entry.routeID.map(RouteID.init)], at: now, readAt: readAt, expectedSession: entry.session).first ?? .recovery(.storageUnavailable)
+        SmallWidgetContent(content: content, now: now)
+            .containerBackground(.background, for: .widget)
+    }
+}
+struct SmallWidgetContent: View {
+    let content: WidgetRouteContent
+    let now: Date
+    private var glance: GlancePresentation? { if case .glance(let value) = content { value } else { nil } }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
             if let glance {
                 Label(glance.route.name, systemImage: glance.symbol).font(.headline).lineLimit(1).help(glance.route.name)
                 HStack {
-                    Text(glance.durationText).font(.title.bold()).minimumScaleFactor(0.65).lineLimit(1)
+                    Text(glance.durationText).font(.system(size: glance.result?.availability == .previous || glance.result?.duration == nil ? 20 : 28, weight: .bold)).minimumScaleFactor(0.5).lineLimit(1)
                     if let symbol = glance.trendSymbol {
                         Image(systemName: symbol).foregroundStyle(glance.route.mode == .driving ? (glance.result?.trend == .increasing ? Color.orange : (glance.result?.trend == .decreasing ? Color.green : Color.secondary)) : Color.secondary)
                     }
                 }
                 WidgetOrigin(glance: glance, now: now)
-                Text(glance.statusText(at: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(3)
+                if let summary = glance.widgetErrorSummary {
+                    Text(summary).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                }
+                if let success = glance.successfulStatusText(at: now) {
+                    Text(success).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    if glance.result?.availability == .previous {
+                        Text("Not current").font(.caption2).foregroundStyle(.secondary)
+                    }
+                } else if glance.result?.error == nil {
+                    Text(glance.statusText(at: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                }
             } else {
                 Label("CommutePeek", systemImage: "point.topleft.down.to.point.bottomright.curvepath").font(.headline)
-                Text(container == nil ? "Shared storage unavailable. Open CommutePeek." : "Choose a route in Edit Widget. Open CommutePeek to add routes.").font(.caption)
+                if case .recovery(let recovery) = content { Text(recovery.message).font(.caption) }
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .containerBackground(.background, for: .widget)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(glance?.route.name ?? "CommutePeek")
+            .accessibilityValue(glance?.accessibilitySummary(at: now) ?? recoveryMessage)
+            .help(glance?.helpText(at: now) ?? recoveryMessage)
             .widgetURL(glance?.mapsHandoff?.url ?? URL(string: "commutepeek://routes")!)
     }
+}
+private extension SmallWidgetContent {
+    var recoveryMessage: String { if case .recovery(let recovery) = content { recovery.message } else { "" } }
 }
 struct CommutePeekSmallWidget: Widget {
     let kind = "CommutePeekSmall"
@@ -109,13 +134,19 @@ struct MediumWidgetView: View {
     @MainActor var body: some View {
         let readAt = Date(), now = max(Date(), entry.date)
         let container = try? SharedContainer()
-        let routes = (try? container?.readConfiguration().routes) ?? []
-        let slots = WidgetRouteSelection.slots(entry.ids.map { $0.map(RouteID.init) }, available: routes.map(\.id))
+        let contents = container?.widgetContents(ids: entry.ids.map { $0.map(RouteID.init) }, at: now, readAt: readAt, expectedSession: entry.session) ?? entry.ids.map { _ in .recovery(.storageUnavailable) }
+        MediumWidgetContent(contents: contents, now: now)
+            .containerBackground(.background, for: .widget)
+    }
+}
+struct MediumWidgetContent: View {
+    let contents: [WidgetRouteContent]
+    let now: Date
+    var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(slots.enumerated()), id: \.offset) { index, slot in
+            ForEach(Array(contents.enumerated()), id: \.offset) { index, content in
                 if index > 0 { Divider() }
-                if case .route(let id) = slot,
-                   let glance = try? container?.glance(routeID: id, at: now, readAt: readAt, expectedSession: entry.session, requireSession: true) {
+                if case .glance(let glance) = content {
                     Link(destination: glance.mapsHandoff?.url ?? URL(string: "commutepeek://routes")!) {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -131,26 +162,26 @@ struct MediumWidgetView: View {
                             }
                             WidgetOrigin(glance: glance, now: now).padding(.leading, 25)
                             if let error = glance.result?.error {
-                                Text(error.message).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                Text(glance.widgetErrorSummary ?? error.message).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                             }
-                            if let success = glance.result?.successfulRequestedAt {
-                                Text("Last success \(GlancePresentation.time(success, relativeTo: now))" + (glance.result?.availability == .previous ? " · Not current" : ""))
+                            if let success = glance.successfulStatusText(at: now) {
+                                Text(success + (glance.result?.availability == .previous ? " · Not current" : ""))
                                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
                             } else if glance.result?.error == nil {
                                 Text(glance.statusText(at: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     }.buttonStyle(.plain).accessibilityLabel("Open Maps for route: \(glance.route.name)")
-                        .accessibilityValue("\(glance.durationText). \(glance.originText(at: now)). \(glance.statusText(at: now))")
+                        .accessibilityValue(glance.accessibilitySummary(at: now))
+                        .help(glance.helpText(at: now))
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(index == 0 ? "First Route" : "Second Route").font(.headline)
-                        Text(container == nil ? "Shared storage unavailable. Open CommutePeek." : (slot == .duplicateRoute ? "Choose a different route in Edit Widget." : "Choose a replacement route in Edit Widget.")).font(.caption)
+                        if case .recovery(let recovery) = content { Text(recovery.message).font(.caption) }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .containerBackground(.background, for: .widget)
     }
 }
 struct CommutePeekMediumWidget: Widget {
@@ -161,23 +192,22 @@ struct CommutePeekMediumWidget: Widget {
             .supportedFamilies([.systemMedium])
     }
 }
+#if !WIDGET_RENDER_CHECK
 @main struct CommutePeekWidgets: WidgetBundle {
     var body: some Widget { CommutePeekSmallWidget(); CommutePeekMediumWidget() }
 }
+
+#endif
 
 /// Keep a long origin from consuming the departure's layout space.
 struct WidgetOrigin: View {
     let glance: GlancePresentation
     let now: Date
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 3) {
-                Text(glance.originLabel).lineLimit(1).truncationMode(.tail)
-                if let departure = glance.departureLabel(at: now) { Text(departure).fixedSize() }
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(glance.originLabel).lineLimit(1).truncationMode(.tail)
-                if let departure = glance.departureLabel(at: now) { Text(departure).fixedSize(horizontal: false, vertical: true) }
+        HStack(spacing: 3) {
+            Text(glance.originLabel).lineLimit(1).truncationMode(.tail).frame(minWidth: 0, alignment: .leading)
+            if let departure = glance.departureLabel(at: now) {
+                Text(departure).fixedSize(horizontal: true, vertical: false).layoutPriority(1)
             }
         }.font(.caption).accessibilityElement(children: .ignore)
             .accessibilityLabel(glance.originText(at: now)).help(glance.originText(at: now))

@@ -132,7 +132,7 @@ import SwiftUI
         } else if let routesWindow {
             window = routesWindow
         } else {
-            window = NSWindow(contentViewController: NSHostingController(rootView: RoutesView(store: store, reload: { [weak self] in self?.reloadRoutes() })))
+            window = NSWindow(contentViewController: NSHostingController(rootView: RoutesView(store: store, menuSelection: menuSelection, reload: { [weak self] in self?.reloadRoutes() })))
             window.title = "Routes — CommutePeek"
             window.setContentSize(NSSize(width: 640, height: 520))
             window.isReleasedWhenClosed = false

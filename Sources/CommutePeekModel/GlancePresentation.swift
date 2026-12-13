@@ -31,6 +31,30 @@ public struct GlancePresentation: Sendable {
     public var trendSymbol: String? {
         switch result?.trend { case .increasing: "arrow.up"; case .decreasing: "arrow.down"; case .stable: "arrow.right"; case nil: nil }
     }
+    /// Nil means there is no comparable trend, never an implicit steady result.
+    public var trendDescription: String? {
+        switch result?.trend {
+        case .increasing: String(localized: "Travel time increased compared with the five preceding comparable estimates.")
+        case .decreasing: String(localized: "Travel time decreased compared with the five preceding comparable estimates.")
+        case .stable: String(localized: "Travel time is about the same compared with the five preceding comparable estimates.")
+        case nil: nil
+        }
+    }
+    public func accessibilitySummary(at now: Date) -> String {
+        [durationText, originText(at: now), statusText(at: now), trendDescription]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")
+    }
+    public func helpText(at now: Date) -> String {
+        "\(route.name). \(accessibilitySummary(at: now))"
+    }
+    /// A bounded visual error must never consume the successful timestamp's space.
+    public var widgetErrorSummary: String? {
+        result?.error?.message
+    }
+    public func successfulStatusText(at now: Date) -> String? {
+        guard let date = result?.successfulRequestedAt else { return nil }
+        return "\(result?.availability == .current ? "Updated" : "Last success") \(Self.time(date, relativeTo: now))"
+    }
     public var originLabel: String {
         switch route.origin {
         case .fixed(let place): "From \(place.name)"

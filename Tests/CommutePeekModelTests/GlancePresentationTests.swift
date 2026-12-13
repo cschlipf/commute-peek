@@ -13,6 +13,51 @@ import XCTest
         if failure { let next = result.startAttempt(at: t.addingTimeInterval(300)); result.complete(next, with: .failure(RouteFailure(message: "Throttled"))) }
         return ResultSnapshot(session: session, publishedAt: t, routes: [SnapshotRoute(result: result, originContext: "Station")])
     }
+    func testSemanticTrendAndSeparateSuccessfulStatus() {
+        let route = route()
+        for (trend, word) in [(Trend.increasing, "increased"), (.decreasing, "decreased"), (.stable, "about the same")] {
+            var value = snapshot(route)
+            value.routes[0].success = RouteSuccess(duration: 1000, requestedAt: t, trend: trend, departure: t.addingTimeInterval(60))
+            let glance = GlancePresentation(route: route, snapshot: value, at: t)
+            XCTAssertTrue(glance.trendDescription?.contains(word) == true)
+            XCTAssertTrue(glance.accessibilitySummary(at: t).contains("five preceding comparable estimates"))
+            XCTAssertTrue(glance.helpText(at: t).contains(word))
+        }
+        for message in ["Could not update travel time", "Location access is denied. Open Location Settings or choose a fixed starting point.", "Requests are throttled. Try again later."] {
+            var value = snapshot(route, failure: true)
+            value.routes[0].error = RouteFailure(message: message)
+            let glance = GlancePresentation(route: route, snapshot: value, at: t.addingTimeInterval(300))
+            XCTAssertEqual(glance.successfulStatusText(at: t), "Last success \(GlancePresentation.time(t, relativeTo: t))")
+            XCTAssertNotNil(glance.widgetErrorSummary)
+            XCTAssertTrue(glance.accessibilitySummary(at: t).contains(message))
+            XCTAssertTrue(glance.accessibilitySummary(at: t).contains("Not current"))
+            XCTAssertNil(glance.trendDescription)
+            XCTAssertNil(glance.departureLabel(at: t))
+        }
+        for value in [GlancePresentation(route: route, snapshot: nil, at: t), GlancePresentation(route: route, snapshot: snapshot(route), at: t.addingTimeInterval(601))] {
+            XCTAssertNil(value.trendDescription)
+            XCTAssertFalse(value.accessibilitySummary(at: t).contains("about the same"))
+        }
+        var noTrendSnapshot = snapshot(route)
+        noTrendSnapshot.routes[0].success = RouteSuccess(duration: 1200, requestedAt: t)
+        let noTrend = GlancePresentation(route: route, snapshot: noTrendSnapshot, at: t)
+        XCTAssertEqual(noTrend.result?.availability, .current)
+        XCTAssertNil(noTrend.trendDescription)
+        XCTAssertFalse(noTrend.accessibilitySummary(at: t).contains("about the same"))
+        let queued = ResultSnapshot(session: UUID(), publishedAt: t, routes: [SnapshotRoute(result: RouteResult(routeID: route.id, comparisonVersion: route.comparisonVersion), originContext: "")])
+        let loading = GlancePresentation(route: route, snapshot: queued, at: t)
+        XCTAssertEqual(loading.durationText, "Loading...")
+        XCTAssertNil(loading.trendDescription)
+        XCTAssertFalse(loading.helpText(at: t).contains("about the same"))
+        var firstFailure = RouteResult(routeID: route.id, comparisonVersion: route.comparisonVersion)
+        let token = firstFailure.startAttempt(at: t)
+        firstFailure.complete(token, with: .failure(RouteFailure(message: "Denied")))
+        let value = ResultSnapshot(session: UUID(), publishedAt: t, routes: [SnapshotRoute(result: firstFailure, originContext: "")])
+        let glance = GlancePresentation(route: route, snapshot: value, at: t)
+        XCTAssertNil(glance.successfulStatusText(at: t))
+        XCTAssertEqual(glance.durationText, "Unavailable")
+        XCTAssertNil(glance.trendDescription)
+    }
     func testInitialQueuedAndPendingLoadingIsBoundedAndFenced() {
         let route = route()
         var result = RouteResult(routeID: route.id, comparisonVersion: route.comparisonVersion)

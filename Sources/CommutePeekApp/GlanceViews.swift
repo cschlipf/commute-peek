@@ -67,8 +67,8 @@ struct GlancePopover: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }.buttonStyle(.plain).disabled(glance.mapsHandoff == nil)
                     .accessibilityLabel("Open Maps for route: \(glance.route.name)")
-                    .accessibilityValue("\(glance.durationText). \(glance.originText(at: now)). \(glance.statusText(at: now))")
-                    .help("Open Maps for route: \(glance.route.name)")
+                    .accessibilityValue(glance.accessibilitySummary(at: now))
+                    .help("Open Maps. " + glance.helpText(at: now))
                 Button { controller.selectMenuRoute(glance.route.id) } label: {
                     Image(systemName: controller.menuSelection.routeID == glance.route.id ? "star.fill" : "star")
                         .foregroundStyle(controller.menuSelection.routeID == glance.route.id ? Color.accentColor : .secondary)

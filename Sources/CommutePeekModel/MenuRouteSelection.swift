@@ -30,14 +30,28 @@ private struct MenuSelectionFile: Codable { var version = 1; var routeID: RouteI
         guard loaded else { return }
         if let routeID, order.contains(routeID) { return }
         let missingRestoredSelection = routeID != nil && previousOrder.isEmpty
-        var next = order.first
-        if let routeID, let index = previousOrder.firstIndex(of: routeID), !previousOrder.isEmpty {
-            next = (1...previousOrder.count).map { previousOrder[(index + $0) % previousOrder.count] }.first(where: order.contains)
-        }
+        let next = Self.fallback(for: routeID, previousOrder: previousOrder, remaining: order)
         if routeID != next {
             save(next)
             if missingRestoredSelection && error == nil { error = "The previously selected menu route is no longer saved. Choose a route using its star." }
         }
+    }
+    /// Shared by reconciliation and the removal confirmation, including wraparound.
+    public static func fallback(for selected: RouteID?, previousOrder: [RouteID], remaining: [RouteID]) -> RouteID? {
+        if let selected, let index = previousOrder.firstIndex(of: selected), !previousOrder.isEmpty {
+            return (1...previousOrder.count).map { previousOrder[(index + $0) % previousOrder.count] }.first(where: remaining.contains)
+        }
+        return remaining.first
+    }
+    public static func removalMessage(for removed: RouteID, selected: RouteID?, routes: [RouteConfiguration]) -> String {
+        let base = "This route will be removed from your saved routes."
+        guard removed == selected else { return base }
+        let remaining = routes.filter { $0.id != removed }
+        if let id = fallback(for: selected, previousOrder: routes.map(\.id), remaining: remaining.map(\.id)),
+           let next = remaining.first(where: { $0.id == id }) {
+            return base + " “\(next.name)” will appear in the menu bar."
+        }
+        return base + " The menu bar will show the app icon. Open CommutePeek to add a route."
     }
     private func save(_ id: RouteID?) {
         do {

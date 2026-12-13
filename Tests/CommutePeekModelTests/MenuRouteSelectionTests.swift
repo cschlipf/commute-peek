@@ -3,6 +3,24 @@ import XCTest
 
 @MainActor final class MenuRouteSelectionTests: XCTestCase {
     let a = RouteID("a"), b = RouteID("b"), c = RouteID("c")
+    func testRemovalCopyMatchesReconciliationForEveryPosition() {
+        let routes = [a,b,c].enumerated().map { index, id in
+            RouteConfiguration(id: id, name: "Route \(index)", destination: SelectedPlace(name: "End", address: "", latitude: 48, longitude: 9), origin: .currentLocation, mode: .driving)
+        }
+        for (index, route) in routes.enumerated() {
+            let selection = MenuRouteSelection(persistence: MemoryPersistence())
+            selection.reconcile(routes.map(\.id)); selection.select(route.id, in: routes.map(\.id))
+            let message = MenuRouteSelection.removalMessage(for: route.id, selected: selection.routeID, routes: routes)
+            selection.reconcile(routes.filter { $0.id != route.id }.map(\.id))
+            XCTAssertEqual(selection.routeID, routes[(index+1) % routes.count].id)
+            XCTAssertTrue(message.contains("“\(routes[(index+1) % routes.count].name)”"))
+            XCTAssertFalse(MenuRouteSelection.removalMessage(for: routes[(index+1) % routes.count].id, selected: route.id, routes: routes).contains("menu bar"))
+        }
+        let only = [routes[0]]
+        XCTAssertTrue(MenuRouteSelection.removalMessage(for: a, selected: a, routes: only).contains("app icon"))
+        let selection = MenuRouteSelection(persistence: MemoryPersistence())
+        selection.reconcile([a]); selection.reconcile([]); XCTAssertNil(selection.routeID)
+    }
     func testRestartReorderDeletionAndWrap() {
         let disk = MemoryPersistence(), order = [a, b, c]
         let selection = MenuRouteSelection(persistence: disk)
