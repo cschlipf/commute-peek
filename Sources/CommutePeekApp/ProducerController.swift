@@ -9,8 +9,8 @@ import SwiftUI
     let store: RouteStore
     let menuSelection: MenuRouteSelection
     override convenience init() { self.init(store: RouteStore(), menuSelection: MenuRouteSelection()) }
-    init(store: RouteStore, menuSelection: MenuRouteSelection, producer: EstimateProducer? = nil) {
-        self.store = store; self.menuSelection = menuSelection; self.producer = producer
+    init(store: RouteStore, menuSelection: MenuRouteSelection, producer: EstimateProducer? = nil, shared: SharedContainer? = nil) {
+        self.store = store; self.menuSelection = menuSelection; self.producer = producer; self.shared = shared
         super.init()
     }
     let location = CurrentLocationProvider()
@@ -43,10 +43,7 @@ import SwiftUI
         producer.configure(store.isLoaded ? store.routes : [])
         observer = store.observe { [weak self] change in
             guard let self else { return }
-            menuSelection.reconcile(store.routes.map(\.id))
-            do { try shared?.writeConfiguration(store.routes); sharingError = nil }
-            catch { sharingError = error.localizedDescription }
-            producer.configure(store.routes)
+            synchronizeRoutes()
             if case .reordered = change { return }
             if case .updated(let old, let new) = change, old.hasSameJourney(as: new) { return }
             producer.requestRefresh()
@@ -70,6 +67,21 @@ import SwiftUI
             Task { @MainActor in self?.evaluationDate = Date() }
         }
         producer.requestRefresh()
+    }
+    /// Loading is not a committed edit; explicitly synchronize only after a successful retry.
+    func reloadRoutes() {
+        store.load()
+        guard store.isLoaded else { return }
+        synchronizeRoutes()
+        producer?.requestRefresh()
+    }
+    private func synchronizeRoutes() {
+        menuSelection.reconcile(store.routes.map(\.id))
+        do {
+            try shared?.writeConfiguration(store.routes)
+            if shared != nil { sharingError = nil }
+        } catch { sharingError = error.localizedDescription }
+        producer?.configure(store.routes)
     }
     func glance(at now: Date) -> GlancePresentation? {
         guard let id = menuSelection.routeID else { return nil }
@@ -120,7 +132,7 @@ import SwiftUI
         } else if let routesWindow {
             window = routesWindow
         } else {
-            window = NSWindow(contentViewController: NSHostingController(rootView: RoutesView(store: store)))
+            window = NSWindow(contentViewController: NSHostingController(rootView: RoutesView(store: store, reload: { [weak self] in self?.reloadRoutes() })))
             window.title = "Routes — CommutePeek"
             window.setContentSize(NSSize(width: 640, height: 520))
             window.isReleasedWhenClosed = false

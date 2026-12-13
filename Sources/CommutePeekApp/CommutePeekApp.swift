@@ -12,7 +12,7 @@ import Darwin
     }
     var body: some Scene {
         Window("Routes — CommutePeek", id: "routes") {
-            RoutesView(store: controller.store)
+            RoutesView(store: controller.store, reload: controller.reloadRoutes)
 
         }.defaultSize(width: 640, height: 520)
         MenuBarExtra {

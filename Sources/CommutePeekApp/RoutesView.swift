@@ -4,6 +4,7 @@ import CommutePeekModel
 private struct EditorSelection: Identifiable { let id = UUID(); let route: RouteConfiguration? }
 struct RoutesView: View {
     let store: RouteStore
+    let reload: () -> Void
     @State private var editor: EditorSelection?
     @State private var removal: RouteConfiguration?
     @State private var error: String?
@@ -12,7 +13,7 @@ struct RoutesView: View {
             Text("Routes").font(.largeTitle.bold())
             if !store.isLoaded {
                 Text(store.loadError ?? "Could not load saved routes.").textSelection(.enabled)
-                Button("Try Again") { store.load() }
+                Button("Try Again", action: reload)
             } else {
                 Text("\(store.routes.count) of 5 routes").foregroundStyle(.secondary)
                 if store.routes.isEmpty {

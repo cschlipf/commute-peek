@@ -111,30 +111,42 @@ struct MediumWidgetView: View {
         let container = try? SharedContainer()
         let routes = (try? container?.readConfiguration().routes) ?? []
         let slots = WidgetRouteSelection.slots(entry.ids.map { $0.map(RouteID.init) }, available: routes.map(\.id))
-        HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(slots.enumerated()), id: \.offset) { index, slot in
                 if index > 0 { Divider() }
                 if case .route(let id) = slot,
                    let glance = try? container?.glance(routeID: id, at: now, readAt: readAt, expectedSession: entry.session, requireSession: true) {
                     Link(destination: glance.mapsHandoff?.url ?? URL(string: "commutepeek://routes")!) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Label(glance.route.name, systemImage: glance.symbol).font(.headline).lineLimit(1).help(glance.route.name)
-                            HStack(spacing: 4) {
-                                Text(glance.durationText).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.65)
-                                if let symbol = glance.trendSymbol {
-                                    Image(systemName: symbol).foregroundStyle(glance.route.mode == .driving ? (glance.result?.trend == .increasing ? Color.orange : (glance.result?.trend == .decreasing ? Color.green : Color.secondary)) : Color.secondary)
-                                }
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: glance.symbol).foregroundStyle(.blue)
+                                Text(glance.route.name).font(.headline).lineLimit(1).truncationMode(.tail).help(glance.route.name)
+                                Spacer(minLength: 0)
+                                HStack(spacing: 5) {
+                                    Text(glance.durationText).font(.title3.bold())
+                                    if let symbol = glance.trendSymbol {
+                                        Image(systemName: symbol).foregroundStyle(glance.route.mode == .driving ? (glance.result?.trend == .increasing ? Color.orange : (glance.result?.trend == .decreasing ? Color.green : Color.secondary)) : Color.secondary)
+                                    }
+                                }.fixedSize(horizontal: true, vertical: false).layoutPriority(1)
                             }
-                            WidgetOrigin(glance: glance, now: now)
-                            Text(glance.statusText(at: now)).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        }.frame(maxWidth: .infinity, alignment: .topLeading)
+                            WidgetOrigin(glance: glance, now: now).padding(.leading, 25)
+                            if let error = glance.result?.error {
+                                Text(error.message).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            if let success = glance.result?.successfulRequestedAt {
+                                Text("Last success \(GlancePresentation.time(success, relativeTo: now))" + (glance.result?.availability == .previous ? " · Not current" : ""))
+                                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                            } else if glance.result?.error == nil {
+                                Text(glance.statusText(at: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     }.buttonStyle(.plain).accessibilityLabel("Open Maps for route: \(glance.route.name)")
                         .accessibilityValue("\(glance.durationText). \(glance.originText(at: now)). \(glance.statusText(at: now))")
                 } else {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(index == 0 ? "First Route" : "Second Route").font(.headline)
                         Text(container == nil ? "Shared storage unavailable. Open CommutePeek." : (slot == .duplicateRoute ? "Choose a different route in Edit Widget." : "Choose a replacement route in Edit Widget.")).font(.caption)
-                    }.frame(maxWidth: .infinity, alignment: .topLeading)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 }
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

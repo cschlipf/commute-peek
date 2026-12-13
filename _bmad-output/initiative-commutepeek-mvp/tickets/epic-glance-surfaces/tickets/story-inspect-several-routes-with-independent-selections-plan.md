@@ -3,14 +3,14 @@ title: Inspect several routes with independent selections
 type: feature
 ticket: 2
 created: 2026-12-13
-status: in-progress
+status: built
 baseline_revision: '209e38320bb422d1f35470a9446a1fe110549ef9'
 route: full
 route_source: auto
 risk: medium
 review: quick
 review_source: pinned
-lenses_ran: []
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
  - AGENTS.md
@@ -102,6 +102,14 @@ context:
 - Fixed discovered edge cases before final verification: avoid reconciling empty configuration when route loading fails; retain old ordering after failed deletion-selection write; make a missing restored identity visible and allow explicit star repair; expose full result text along with route-identifying action labels.
 - No separate review skill or subagent was invoked; this was an implementation source pass. Native focus/layout checks remain open below.
 
+### Independent quick review and primary follow-up
+
+| Finding | Verdict | Route | Evidence / resolution |
+|---|---|---|---|
+| Reviewer: successful route-load retry never reconciles menu selection | medium | patch | Verified RouteStore.load emits no committed route event, so the existing observer could not initialize/restore selection or immediately sync sharing after retry. Added controller-owned reload/synchronization and callbacks from both management-window entry points. Regression covers failed read, successful retry, default/explicit choice, immediate shared config/producer sync and zero committed events. |
+| Reviewer: native acceptance remains unverified | medium | defer native verification | Confirmed installed-path CUA lookup gives cgWindowNotFound. Star persistence/model side effects and slot rules are tested; actual popover staying open, widget configuration/deletion, focus, long strings and tint are not established. No native success is inferred from signing or fixtures. |
+| Primary: medium layout used columns instead of accepted stacked rows | medium | patch | Source inspection against mock15 found side-by-side columns. Medium now uses two full-width linked horizontal rows with protected duration/trend, origin/departure and separate error/success-time lines. Native compilation passes; actual geometry remains unverified. |
+
 ## Design Notes
 
 Keep menu selection in a separate durable configuration file, never in transient results or AppIntent widget parameters. The selection store should write before claiming a new choice and surface persistence errors. Reconcile committed route deletion using the previous saved order, not a possibly reindexed current offset; selected last route wraps. Preserve selection on cosmetic/semantic edits and reorder while the identity exists. Use first saved route only for initial/default menu setup, not as an ongoing substitute for explicit selection.
@@ -125,4 +133,20 @@ Existing native observations showed successful Save/search/cancel/keyboard Move 
 - Unsigned verification used `build/CommutePeek.app` and the subsequent signed build replaced that same copy. No new separate unsigned application was created. Preexisting `build/Unsigned/CommutePeek.app` and registrations were not modified.
 - CUA bundle lookup was ambiguous across existing application copies; explicit installed-path lookup returned `cgWindowNotFound` both before and after signed installation. Thus actual star/popover behavior, widget configuration/rendering/affected-slot deletion, long-string sizing, keyboard/VoiceOver, dark mode and system tint remain unverified. Compilation/signing is not rendering evidence; synthetic five-route tests are not five real configured routes.
 - Existing native route-management drag/accessibility gaps and generated public route cleanup remain open. No personal route edits, runtime permissions, global appearance/network changes, routing-provider changes or daily-use acceptance were performed. Apple display/cache permission remains deferred.
-- All started checks completed. No server or watcher was started. The plan stays in progress for the recorded native acceptance gaps; implementation and signed delivery are complete within available native access.
+- All started checks completed. No server or watcher was started. The implementation is built with the recorded native acceptance gaps still open; signed delivery is complete within available native access.
+
+### Final primary verification and matrix audit
+
+After independent review and fixes, all48 tests passed: 32 model XCTest, five app XCTest and eleven original Swift Testing model tests. SwiftPM release, unsigned/signed Xcode assembly, strict/deep signature verification and signed canonical installation all passed. Existing route configuration and the unrelated brief BL-2 edit were preserved. No push.
+
+| Matrix row | Executed passing evidence / limit |
+|---|---|
+| Menu choice | `testStarOnlyWritesSelectionWithoutRefreshingOrPublishing`, `testFailureDoesNotClaimSuccessAndCorruptionIsVisible`; native popover staying open pending |
+| Reorder/relaunch | `testRestartReorderDeletionAndWrap`, `testAtomicRoundTripAndConfigurationOnly`, `testMissingRestoredIdentityAndReadFailureAreVisible`, `testConfigurationLoadRetrySynchronizesWithoutCommittedEvents` |
+| Menu deletion | `testRestartReorderDeletionAndWrap`, failure-safety selection test; native removal/fallback pending |
+| Widget independence | `testIndependentSlotsPreserveMissingAndDuplicates`; existing small kind/intent preserved and both kinds compile |
+| Deleted widget slot | `testIndependentSlotsPreserveMissingAndDuplicates`; native medium/slot replacement pending |
+| Mixed results | `testFiveMixedRowsRetainOwnIdentityTimesAndFailure`, existing result/producer/session/Maps regressions |
+| Layout/timelines | existing hour/date/departure and future-projection tests; native widget build; stacked layout source checked against mock15; actual focus/tint/dark/long-string rendering pending |
+
+The unchecked final task concerns native evidence; documentation, source review, automated checks, signed installation and local recording are complete. Built is not user acceptance or evidence of five real configured routes. The generated public test route and earlier native drag/accessibility observations remain recorded for later cleanup/retest.
