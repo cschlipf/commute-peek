@@ -24,17 +24,20 @@ public struct GlancePresentation: Sendable {
     public var trendSymbol: String? {
         switch result?.trend { case .increasing: "arrow.up"; case .decreasing: "arrow.down"; case .stable: "arrow.right"; case nil: nil }
     }
-    public func originText(at now: Date) -> String {
-        let origin: String
+    public var originLabel: String {
         switch route.origin {
-        case .fixed(let place): origin = place.name
-        case .currentLocation: origin = result?.availability == .previous ? "captured previous location" : "current location"
+        case .fixed(let place): "From \(place.name)"
+        case .currentLocation: result?.availability == .previous ? "From captured previous location" : "From current location"
         }
-        if let departure = result?.actionableDeparture { return "From \(origin) at \(Self.time(departure, relativeTo: now))" }
-        if route.mode == .transit && result?.availability == .current {
-            return "From \(origin) · Departure unavailable"
-        }
-        return "From \(origin)"
+    }
+    public func departureLabel(at now: Date) -> String? {
+        if let departure = result?.actionableDeparture { return "at \(Self.time(departure, relativeTo: now))" }
+        if route.mode == .transit && result?.availability == .current { return "Departure unavailable" }
+        return nil
+    }
+    public func originText(at now: Date) -> String {
+        guard let departure = departureLabel(at: now) else { return originLabel }
+        return originLabel + (result?.actionableDeparture == nil ? " · " : " ") + departure
     }
     public func statusText(at now: Date) -> String {
         var pieces: [String] = []

@@ -22,7 +22,7 @@ import Darwin
             let glance = controller.glance(at: now)
                 HStack(spacing: 4) {
                     Image(systemName: glance?.showsWarning == true ? "exclamationmark.triangle" : (glance?.symbol ?? "point.topleft.down.to.point.bottomright.curvepath"))
-                    Text(glance?.durationText ?? "CommutePeek")
+                    if let glance { Text(glance.durationText) }
                     if let glance, let symbol = glance.trendSymbol {
                         Image(systemName: symbol).foregroundStyle(glance.route.mode == .driving ? (glance.result?.trend == .increasing ? Color.orange : (glance.result?.trend == .decreasing ? Color.green : Color.secondary)) : Color.secondary)
                     }

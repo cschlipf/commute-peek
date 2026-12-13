@@ -59,7 +59,7 @@ struct WidgetView: View {
                         Image(systemName: symbol).foregroundStyle(glance.route.mode == .driving ? (glance.result?.trend == .increasing ? Color.orange : (glance.result?.trend == .decreasing ? Color.green : Color.secondary)) : Color.secondary)
                     }
                 }
-                Text(glance.originText(at: now)).font(.caption).lineLimit(2)
+                WidgetOrigin(glance: glance, now: now)
                 Text(glance.statusText(at: now)).font(.caption2).foregroundStyle(.secondary).lineLimit(3)
             } else {
                 Label("CommutePeek", systemImage: "point.topleft.down.to.point.bottomright.curvepath").font(.headline)
@@ -70,11 +70,104 @@ struct WidgetView: View {
             .widgetURL(glance?.mapsHandoff?.url ?? URL(string: "commutepeek://routes")!)
     }
 }
-@main struct CommutePeekWidget: Widget {
+struct CommutePeekSmallWidget: Widget {
     let kind = "CommutePeekSmall"
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: RouteIntent.self, provider: Provider()) { WidgetView(entry: $0) }
             .configurationDisplayName("CommutePeek Route").description("One saved route, using the app’s latest estimate.")
             .supportedFamilies([.systemSmall])
+    }
+}
+
+struct MediumRouteIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Routes"
+    static let description = IntentDescription("Choose two different saved routes.")
+    @Parameter(title: "First Route") var firstRoute: RouteEntity?
+    @Parameter(title: "Second Route") var secondRoute: RouteEntity?
+}
+struct MediumEntry: TimelineEntry {
+    var date: Date
+    var ids: [String?]
+    var session: UUID?
+}
+struct MediumProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> MediumEntry { MediumEntry(date: .now, ids: [nil, nil]) }
+    func snapshot(for configuration: MediumRouteIntent, in context: Context) async -> MediumEntry { await entries(configuration).first! }
+    func timeline(for configuration: MediumRouteIntent, in context: Context) async -> Timeline<MediumEntry> {
+        Timeline(entries: await entries(configuration), policy: .after(Date().addingTimeInterval(300)))
+    }
+    @MainActor private func entries(_ configuration: MediumRouteIntent) -> [MediumEntry] {
+        let now = Date()
+        let active = (try? SharedContainer().resultsURL).flatMap { try? FileResultSnapshots(url: $0).readActive(at: now) }
+        return ([now] + GlancePresentation.transitionDates(snapshot: active, after: now)).map {
+            MediumEntry(date: $0, ids: [configuration.firstRoute?.id, configuration.secondRoute?.id], session: active?.session)
+        }
+    }
+}
+struct MediumWidgetView: View {
+    let entry: MediumEntry
+    @MainActor var body: some View {
+        let readAt = Date(), now = max(Date(), entry.date)
+        let container = try? SharedContainer()
+        let routes = (try? container?.readConfiguration().routes) ?? []
+        let slots = WidgetRouteSelection.slots(entry.ids.map { $0.map(RouteID.init) }, available: routes.map(\.id))
+        HStack(alignment: .top, spacing: 12) {
+            ForEach(Array(slots.enumerated()), id: \.offset) { index, slot in
+                if index > 0 { Divider() }
+                if case .route(let id) = slot,
+                   let glance = try? container?.glance(routeID: id, at: now, readAt: readAt, expectedSession: entry.session, requireSession: true) {
+                    Link(destination: glance.mapsHandoff?.url ?? URL(string: "commutepeek://routes")!) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(glance.route.name, systemImage: glance.symbol).font(.headline).lineLimit(1).help(glance.route.name)
+                            HStack(spacing: 4) {
+                                Text(glance.durationText).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.65)
+                                if let symbol = glance.trendSymbol {
+                                    Image(systemName: symbol).foregroundStyle(glance.route.mode == .driving ? (glance.result?.trend == .increasing ? Color.orange : (glance.result?.trend == .decreasing ? Color.green : Color.secondary)) : Color.secondary)
+                                }
+                            }
+                            WidgetOrigin(glance: glance, now: now)
+                            Text(glance.statusText(at: now)).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }.frame(maxWidth: .infinity, alignment: .topLeading)
+                    }.buttonStyle(.plain).accessibilityLabel("Open Maps for route: \(glance.route.name)")
+                        .accessibilityValue("\(glance.durationText). \(glance.originText(at: now)). \(glance.statusText(at: now))")
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(index == 0 ? "First Route" : "Second Route").font(.headline)
+                        Text(container == nil ? "Shared storage unavailable. Open CommutePeek." : (slot == .duplicateRoute ? "Choose a different route in Edit Widget." : "Choose a replacement route in Edit Widget.")).font(.caption)
+                    }.frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+            }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .containerBackground(.background, for: .widget)
+    }
+}
+struct CommutePeekMediumWidget: Widget {
+    let kind = "CommutePeekMedium"
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: kind, intent: MediumRouteIntent.self, provider: MediumProvider()) { MediumWidgetView(entry: $0) }
+            .configurationDisplayName("CommutePeek Routes").description("Two independently selected routes, using the app’s latest estimates.")
+            .supportedFamilies([.systemMedium])
+    }
+}
+@main struct CommutePeekWidgets: WidgetBundle {
+    var body: some Widget { CommutePeekSmallWidget(); CommutePeekMediumWidget() }
+}
+
+/// Keep a long origin from consuming the departure's layout space.
+struct WidgetOrigin: View {
+    let glance: GlancePresentation
+    let now: Date
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 3) {
+                Text(glance.originLabel).lineLimit(1).truncationMode(.tail)
+                if let departure = glance.departureLabel(at: now) { Text(departure).fixedSize() }
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(glance.originLabel).lineLimit(1).truncationMode(.tail)
+                if let departure = glance.departureLabel(at: now) { Text(departure).fixedSize(horizontal: false, vertical: true) }
+            }
+        }.font(.caption).accessibilityElement(children: .ignore)
+            .accessibilityLabel(glance.originText(at: now)).help(glance.originText(at: now))
     }
 }

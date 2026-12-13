@@ -36,7 +36,7 @@ struct RoutesView: View {
                                     .help("Edit route: \(route.name)").accessibilityLabel("Edit route: \(route.name)")
                                 Button { removal = route } label: { Image(systemName: "trash").frame(width: 32, height: 32) }
                                     .help("Remove route: \(route.name)").accessibilityLabel("Remove route: \(route.name)")
-                            }.buttonStyle(.borderless).padding(.vertical, 6)
+                            }.accessibilityElement(children: .contain).buttonStyle(.borderless).padding(.vertical, 6)
                         }.onMove { offsets, target in
                             guard let source = offsets.first else { return }
                             perform { try store.move(store.routes[source].id, to: target > source ? target - 1 : target) }
@@ -49,8 +49,8 @@ struct RoutesView: View {
             }
             if let error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
         }.padding(24).frame(minWidth: 580, minHeight: 400)
-            .onReceive(NotificationCenter.default.publisher(for: .editRouteRequested)) { _ in
-                if let route = store.routes.first { editor = EditorSelection(route: route) }
+            .onReceive(NotificationCenter.default.publisher(for: .editRouteRequested)) { notification in
+                if let id = notification.object as? RouteID, let route = store.routes.first(where: { $0.id == id }) { editor = EditorSelection(route: route) }
             }
             .onReceive(NotificationCenter.default.publisher(for: .addRouteRequested)) { _ in
                 if store.isLoaded && store.routes.count < 5 { editor = EditorSelection(route: nil) }

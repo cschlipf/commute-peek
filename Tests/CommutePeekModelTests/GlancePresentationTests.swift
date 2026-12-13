@@ -13,6 +13,46 @@ import XCTest
         if failure { let next = result.startAttempt(at: t.addingTimeInterval(300)); result.complete(next, with: .failure(RouteFailure(message: "Throttled"))) }
         return ResultSnapshot(session: session, publishedAt: t, routes: [SnapshotRoute(result: result, originContext: "Station")])
     }
+    func testFiveMixedRowsRetainOwnIdentityTimesAndFailure() throws {
+        let session = UUID()
+        var routes: [RouteConfiguration] = []
+        var rows: [SnapshotRoute] = []
+        for index in 0..<5 {
+            var route = route()
+            route.name = String(repeating: "A very long route name ", count: 8) + "\(index)"
+            route.mode = index.isMultiple(of: 2) ? .driving : .transit
+            if index == 4 { route.origin = .currentLocation }
+            var result = RouteResult(routeID: route.id, comparisonVersion: route.comparisonVersion)
+            if index != 4 {
+                let requested = t.addingTimeInterval(-Double(index) * 300)
+                let token = result.startAttempt(at: requested)
+                result.complete(token, with: .success(RouteSuccess(duration: 3600 + Double(index) * 60, requestedAt: requested, trend: .increasing, departure: t.addingTimeInterval(60))))
+            }
+            if index == 1 || index == 4 {
+                let token = result.startAttempt(at: t)
+                result.complete(token, with: .failure(RouteFailure(message: index == 4 ? "Location access denied" : "Throttled")))
+            }
+            routes.append(route); rows.append(SnapshotRoute(result: result, originContext: "Origin \(index)"))
+        }
+        let snapshot = ResultSnapshot(session: session, publishedAt: t, routes: rows)
+        let views = routes.map { GlancePresentation(route: $0, snapshot: snapshot, at: t) }
+        XCTAssertEqual(views.map(\.route.id), routes.map(\.id))
+        XCTAssertEqual(views[0].durationText, "1 hr 0 min")
+        XCTAssertNotNil(views[0].trendSymbol)
+        XCTAssertEqual(views[1].result?.successfulRequestedAt, t.addingTimeInterval(-300))
+        XCTAssertEqual(views[1].durationText, "Last: 1 hr 1 min")
+        XCTAssertNil(views[1].trendSymbol); XCTAssertNil(views[1].departureLabel(at: t))
+        XCTAssertEqual(views[2].result?.availability, .current)
+        XCTAssertEqual(views[3].result?.availability, .previous)
+        XCTAssertNil(views[3].result?.actionableDeparture)
+        XCTAssertEqual(views[4].durationText, "Unavailable")
+        XCTAssertTrue(views[4].statusText(at: t).contains("Location access denied"))
+        for view in views.prefix(4) { XCTAssertEqual(view.mapsHandoff?.routeID, view.route.id) }
+        XCTAssertNil(views[4].mapsHandoff)
+        XCTAssertNil(GlancePresentation(route: routes[0], snapshot: snapshot, at: t, expectedSession: UUID()).result)
+        var edited = routes[0]; edited.comparisonVersion = ComparisonVersion("edited")
+        XCTAssertNil(GlancePresentation(route: edited, snapshot: snapshot, at: t).result)
+    }
     func testFreshPreviousExpiryAndDepartureBoundaries() {
         let route = route(), snapshot = snapshot(route)
         func value(_ age: Double) -> GlancePresentation { GlancePresentation(route: route, snapshot: snapshot, at: t.addingTimeInterval(age)) }

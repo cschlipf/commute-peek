@@ -6,7 +6,13 @@ import SwiftUI
 
 /// App lifetime owner, independent of route-management windows.
 @MainActor @Observable final class ProducerController: NSObject, NSApplicationDelegate {
-    let store = RouteStore()
+    let store: RouteStore
+    let menuSelection: MenuRouteSelection
+    override convenience init() { self.init(store: RouteStore(), menuSelection: MenuRouteSelection()) }
+    init(store: RouteStore, menuSelection: MenuRouteSelection, producer: EstimateProducer? = nil) {
+        self.store = store; self.menuSelection = menuSelection; self.producer = producer
+        super.init()
+    }
     let location = CurrentLocationProvider()
     private(set) var producer: EstimateProducer!
     var evaluationDate = Date()
@@ -19,6 +25,7 @@ import SwiftUI
     private var observer: UUID?
     private var wakeObserver: NSObjectProtocol?
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if store.isLoaded { menuSelection.reconcile(store.routes.map(\.id)) }
         let publisher: any SnapshotPublishing
         do {
             let container = try SharedContainer(); shared = container
@@ -29,10 +36,14 @@ import SwiftUI
             publisher = UnavailablePublisher()
         }
         producer = EstimateProducer(provider: AppleEstimateProvider(), location: location, publisher: publisher)
-        producer.didPublish = { WidgetCenter.shared.reloadTimelines(ofKind: "CommutePeekSmall") }
+        producer.didPublish = {
+            WidgetCenter.shared.reloadTimelines(ofKind: "CommutePeekSmall")
+            WidgetCenter.shared.reloadTimelines(ofKind: "CommutePeekMedium")
+        }
         producer.configure(store.isLoaded ? store.routes : [])
         observer = store.observe { [weak self] change in
             guard let self else { return }
+            menuSelection.reconcile(store.routes.map(\.id))
             do { try shared?.writeConfiguration(store.routes); sharingError = nil }
             catch { sharingError = error.localizedDescription }
             producer.configure(store.routes)
@@ -61,7 +72,12 @@ import SwiftUI
         producer.requestRefresh()
     }
     func glance(at now: Date) -> GlancePresentation? {
-        guard let route = store.routes.first else { return nil }
+        guard let id = menuSelection.routeID else { return nil }
+        return glance(routeID: id, at: now)
+    }
+    func selectMenuRoute(_ id: RouteID) { menuSelection.select(id, in: store.routes.map(\.id)) }
+    func glance(routeID: RouteID, at now: Date) -> GlancePresentation? {
+        guard let route = store.routes.first(where: { $0.id == routeID }) else { return nil }
         guard let shared else { return GlancePresentation(route: route, snapshot: nil, at: now) }
         do {
             let glance = try shared.glance(routeID: route.id, at: now)
