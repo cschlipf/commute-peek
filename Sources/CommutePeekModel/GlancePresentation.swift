@@ -6,6 +6,7 @@ public struct GlancePresentation: Sendable {
     public let session: UUID?
     public let result: RoutePresentation?
     public let originContext: String
+    private let isInitialLoading: Bool
     public init(route: RouteConfiguration, snapshot: ResultSnapshot?, at now: Date, expectedSession: UUID? = nil) {
         self.route = route
         let rows = snapshot.flatMap { value in value.validated(session: expectedSession ?? value.session, at: now) }
@@ -13,13 +14,19 @@ public struct GlancePresentation: Sendable {
         session = row == nil ? nil : snapshot?.session
         result = row?.presentation(at: now)
         originContext = row?.originContext ?? ""
+        // A newly configured row may be queued before its first provider attempt.
+        // Only a matching, fresh publication is evidence of this initial activity.
+        isInitialLoading = row.map {
+            $0.isLoading && $0.success == nil && $0.error == nil &&
+                snapshot.map { EstimatePolicy.fresh($0.publishedAt, at: now) } == true
+        } ?? false
     }
     public var durationText: String {
-        guard let duration = result?.duration else { return result?.isLoading == true ? "Updating…" : "Unavailable" }
+        guard let duration = result?.duration else { return isInitialLoading ? "Loading..." : "Unavailable" }
         let text = Self.duration(duration)
         return result?.availability == .previous ? "Last: \(text)" : text
     }
-    public var showsWarning: Bool { result?.error != nil || (result?.availability != .current && result?.isLoading != true) }
+    public var showsWarning: Bool { result?.error != nil || (result?.availability != .current && !isInitialLoading) }
     public var symbol: String { route.mode == .driving ? "car.fill" : "tram.fill" }
     public var trendSymbol: String? {
         switch result?.trend { case .increasing: "arrow.up"; case .decreasing: "arrow.down"; case .stable: "arrow.right"; case nil: nil }
@@ -42,9 +49,9 @@ public struct GlancePresentation: Sendable {
     public func statusText(at now: Date) -> String {
         var pieces: [String] = []
         if let error = result?.error { pieces.append(error.message) }
-        if let date = result?.successfulRequestedAt { pieces.append("Last success \(Self.time(date, relativeTo: now))") }
+        if let date = result?.successfulRequestedAt { pieces.append("\(result?.availability == .current ? "Updated" : "Last success") \(Self.time(date, relativeTo: now))") }
         if result?.availability == .previous { pieces.append("Not current") }
-        if result == nil { pieces.append("Open CommutePeek to update this route.") }
+        if result?.duration == nil && result?.error == nil && !isInitialLoading { pieces.append("Open CommutePeek to update this route.") }
         return pieces.joined(separator: " · ")
     }
     public static func duration(_ seconds: TimeInterval) -> String {

@@ -13,6 +13,87 @@ import XCTest
         if failure { let next = result.startAttempt(at: t.addingTimeInterval(300)); result.complete(next, with: .failure(RouteFailure(message: "Throttled"))) }
         return ResultSnapshot(session: session, publishedAt: t, routes: [SnapshotRoute(result: result, originContext: "Station")])
     }
+    func testInitialQueuedAndPendingLoadingIsBoundedAndFenced() {
+        let route = route()
+        var result = RouteResult(routeID: route.id, comparisonVersion: route.comparisonVersion)
+        func snapshot() -> ResultSnapshot {
+            ResultSnapshot(session: UUID(), publishedAt: t, routes: [SnapshotRoute(result: result, originContext: "Station")])
+        }
+        func checkLoading(_ value: ResultSnapshot) {
+            let glance = GlancePresentation(route: route, snapshot: value, at: t)
+            XCTAssertEqual(glance.durationText, "Loading...")
+            XCTAssertFalse(glance.showsWarning)
+            XCTAssertNil(glance.trendSymbol)
+            XCTAssertNil(glance.departureLabel(at: t))
+            XCTAssertTrue(glance.statusText(at: t).isEmpty)
+            let expired = GlancePresentation(route: route, snapshot: value, at: t.addingTimeInterval(600.001))
+            XCTAssertEqual(expired.durationText, "Unavailable")
+            XCTAssertTrue(expired.showsWarning)
+            XCTAssertTrue(expired.statusText(at: t).contains("Open CommutePeek"))
+        }
+        let queued = snapshot()
+        checkLoading(queued)
+        let token = result.startAttempt(at: t)
+        checkLoading(snapshot())
+        result.complete(token, with: .failure(RouteFailure(message: "Location access denied")))
+        _ = result.startAttempt(at: t)
+        let failedRetry = GlancePresentation(route: route, snapshot: snapshot(), at: t)
+        XCTAssertEqual(failedRetry.durationText, "Unavailable")
+        XCTAssertTrue(failedRetry.showsWarning)
+        XCTAssertTrue(failedRetry.statusText(at: t).contains("Location access denied"))
+        for value in [GlancePresentation(route: route, snapshot: nil, at: t),
+                      GlancePresentation(route: route, snapshot: queued, at: t, expectedSession: UUID())] {
+            XCTAssertEqual(value.durationText, "Unavailable")
+            XCTAssertTrue(value.showsWarning)
+        }
+        var changed = route; changed.comparisonVersion = ComparisonVersion("changed")
+        XCTAssertEqual(GlancePresentation(route: changed, snapshot: queued, at: t).durationText, "Unavailable")
+    }
+    func testProducerExpiryAndFreshRepublicationDoNotBecomeInitialLoading() async throws {
+        var route = route(); route.mode = .driving
+        let provider = TestProvider(), disk = TestPublisher()
+        var now = t
+        let producer = EstimateProducer(provider: provider, location: TestLocation(), publisher: disk, clock: { now })
+        defer { producer.shutdown() }
+        func glance() -> GlancePresentation { GlancePresentation(route: route, snapshot: disk.snapshots.last, at: now) }
+        producer.configure([route])
+        XCTAssertEqual(glance().durationText, "Loading...")
+        XCTAssertTrue(try XCTUnwrap(disk.snapshots.last?.routes.first).isLoading)
+        provider.hook = { XCTAssertEqual(glance().durationText, "Loading...") }
+        await producer.refresh()
+        let successfulDuration = glance().durationText
+        XCTAssertEqual(successfulDuration, "17 min")
+        XCTAssertTrue(glance().statusText(at: now).hasPrefix("Updated "))
+        provider.hook = {
+            XCTAssertEqual(glance().durationText, successfulDuration)
+            XCTAssertFalse(glance().showsWarning)
+        }
+        await producer.refresh()
+        provider.hook = nil
+        now = t.addingTimeInterval(1800)
+        producer.publish() // Real expiry clears both success and successful latestAttempt.
+        XCTAssertNil(producer.results[route.id]?.lastSuccess)
+        XCTAssertNil(producer.results[route.id]?.latestAttempt)
+        let expired = try XCTUnwrap(disk.snapshots.last?.routes.first)
+        XCTAssertNil(expired.success)
+        XCTAssertNil(expired.latestAttemptAt)
+        XCTAssertFalse(expired.isLoading)
+        XCTAssertEqual(disk.snapshots.last?.publishedAt, now)
+        XCTAssertEqual(glance().durationText, "Unavailable")
+        XCTAssertTrue(glance().showsWarning)
+        XCTAssertTrue(glance().statusText(at: now).contains("Open CommutePeek"))
+        producer.configure([route]) // A later idle republication must remain unavailable.
+        XCTAssertEqual(glance().durationText, "Unavailable")
+        provider.fail = true
+        await producer.refresh()
+        XCTAssertTrue(glance().statusText(at: now).contains("Throttled"))
+        provider.hook = {
+            XCTAssertEqual(glance().durationText, "Unavailable")
+            XCTAssertTrue(glance().showsWarning)
+            XCTAssertTrue(glance().statusText(at: now).contains("Throttled"))
+        }
+        await producer.refresh()
+    }
     func testFiveMixedRowsRetainOwnIdentityTimesAndFailure() throws {
         let session = UUID()
         var routes: [RouteConfiguration] = []

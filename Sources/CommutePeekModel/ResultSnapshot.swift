@@ -14,7 +14,7 @@ public struct SnapshotRoute: Codable, Sendable {
         routeID = result.routeID; comparisonVersion = result.comparisonVersion
         success = result.lastSuccess; latestAttemptAt = result.latestAttempt?.token.startedAt
         if case .failure(let failure) = result.latestAttempt?.outcome { error = failure }
-        isLoading = result.isLoading; self.durationBasis = durationBasis; self.originContext = originContext
+        isLoading = result.isLoading || result.isInitiallyQueued; self.durationBasis = durationBasis; self.originContext = originContext
         expiresAt = success?.requestedAt.addingTimeInterval(1800)
     }
     public func presentation(at now: Date) -> RoutePresentation {

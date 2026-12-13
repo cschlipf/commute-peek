@@ -7,6 +7,14 @@ struct GlancePopover: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("CommutePeek").font(.headline)
+                    Spacer()
+                    Button { controller.refresh() } label: {
+                        Image(systemName: "arrow.clockwise").frame(width: 32, height: 32)
+                    }.buttonStyle(.plain).help("Refresh routes").accessibilityLabel("Refresh routes")
+                        .disabled(controller.store.routes.isEmpty || controller.producer?.isRefreshing != false)
+                }
                 if controller.store.routes.isEmpty {
                     Text("Add your first route").font(.headline)
                     Button("Add Route", systemImage: "plus") { manage(add: true) }
@@ -21,46 +29,62 @@ struct GlancePopover: View {
                             }
                         }
                     }.frame(maxHeight: 560)
-                    Button("Try Again", systemImage: "arrow.clockwise") { controller.refresh() }
-                        .disabled(controller.producer?.isRefreshing != false)
                 }
                 if let error = controller.menuSelection.error { errorText(error) }
                 if let error = controller.store.loadError { errorText(error) }
                 if let error = controller.sharingError ?? controller.producer?.publicationError { errorText(error) }
                 if let error = controller.handoffError { errorText(error) }
-                Button("Manage Routes…") { manage(add: false) }
+                Button("Edit Routes…") { manage(add: false) }
                 Divider()
                 Button("Quit CommutePeek") { NSApplication.shared.terminate(nil) }
-            }.padding(16).frame(width: 380).font(.system(size: 14))
+            }.padding(16).frame(width: 440).font(.system(size: 14)).buttonStyle(.plain)
         }
     }
     private func row(_ glance: GlancePresentation, at now: Date) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Button { controller.selectMenuRoute(glance.route.id) } label: {
-                Image(systemName: controller.menuSelection.routeID == glance.route.id ? "star.fill" : "star")
-                    .frame(width: 32, height: 32)
-            }
-            .help("Show in menu bar: \(glance.route.name)")
-            .accessibilityLabel("Show in menu bar: \(glance.route.name)")
-            .accessibilityValue(controller.menuSelection.routeID == glance.route.id ? "Selected" : "Not selected")
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
                 Button {
                     if let link = glance.mapsHandoff { controller.handle(link.url) }
                 } label: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label(glance.route.name, systemImage: glance.symbol).font(.headline).lineLimit(1).help(glance.route.name)
-                        HStack {
-                            Text(glance.durationText).font(.title2).lineLimit(1).minimumScaleFactor(0.7)
-                            if let symbol = glance.trendSymbol { Image(systemName: symbol).foregroundStyle(trendColor(glance)) }
-                        }
-                        Text(glance.originText(at: now)).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                        Text(glance.statusText(at: now)).font(.caption).foregroundStyle(.secondary)
-                        if glance.route.mode == .transit { Text("Travel time from departure").font(.caption).foregroundStyle(.secondary) }
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: glance.symbol).foregroundStyle(.blue).frame(width: 22)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(glance.route.name).font(.headline).lineLimit(1).help(glance.route.name)
+                            HStack(spacing: 3) {
+                                Text(glance.originLabel).lineLimit(1).truncationMode(.tail)
+                                if let departure = glance.departureLabel(at: now) {
+                                    Text(departure).fixedSize()
+                                }
+                            }.font(.caption).foregroundStyle(.secondary)
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 6) {
+                            if glance.showsWarning { Image(systemName: "exclamationmark.triangle").foregroundStyle(.secondary) }
+                            Text(glance.durationText).font(.system(size: 17, weight: .semibold)).fixedSize()
+                            if let symbol = glance.trendSymbol {
+                                Image(systemName: symbol).foregroundStyle(trendColor(glance))
+                            }
+                        }.layoutPriority(1)
                     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(.borderless).disabled(glance.mapsHandoff == nil)
+                }.buttonStyle(.plain).disabled(glance.mapsHandoff == nil)
                     .accessibilityLabel("Open Maps for route: \(glance.route.name)")
                     .accessibilityValue("\(glance.durationText). \(glance.originText(at: now)). \(glance.statusText(at: now))")
                     .help("Open Maps for route: \(glance.route.name)")
+                Button { controller.selectMenuRoute(glance.route.id) } label: {
+                    Image(systemName: controller.menuSelection.routeID == glance.route.id ? "star.fill" : "star")
+                        .foregroundStyle(controller.menuSelection.routeID == glance.route.id ? Color.accentColor : .secondary)
+                        .frame(width: 32, height: 32)
+                }.buttonStyle(.plain)
+                    .help("Show in menu bar: \(glance.route.name)")
+                    .accessibilityLabel("Show in menu bar: \(glance.route.name)")
+                    .accessibilityValue(controller.menuSelection.routeID == glance.route.id ? "Selected" : "Not selected")
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                if !glance.statusText(at: now).isEmpty {
+                    Text(glance.statusText(at: now)).font(.caption).foregroundStyle(.secondary)
+                }
+                if glance.route.mode == .transit && glance.result?.duration != nil {
+                    Text("Travel time from departure").font(.caption).foregroundStyle(.secondary)
+                }
                 if glance.result?.error != nil {
                     Button("Edit Route…") {
                         manage(add: false)

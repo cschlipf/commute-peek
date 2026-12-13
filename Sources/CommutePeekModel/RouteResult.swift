@@ -98,6 +98,9 @@ public struct RouteResult: Equatable, Sendable {
 
     public var isLoading: Bool { issuedSequence > acceptedSequence }
 
+    /// Distinguishes a newly queued route from an expired, completed result.
+    var isInitiallyQueued: Bool { issuedSequence == 0 }
+
     /// Requires a finite attempt date.
     public mutating func startAttempt(at time: Date) -> AttemptToken {
         precondition(time.timeIntervalSinceReferenceDate.isFinite, "Attempt date must be finite")

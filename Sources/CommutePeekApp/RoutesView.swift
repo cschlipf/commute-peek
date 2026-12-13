@@ -10,7 +10,7 @@ struct RoutesView: View {
     @State private var error: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Routes").font(.largeTitle.bold())
+            Text("Routes").font(.title2.bold())
             if !store.isLoaded {
                 Text(store.loadError ?? "Could not load saved routes.").textSelection(.enabled)
                 Button("Try Again", action: reload)
@@ -46,7 +46,7 @@ struct RoutesView: View {
                 }
                 if store.routes.count == 5 { Text("Maximum 5 routes. Remove one to add another.").foregroundStyle(.secondary) }
                 Button("Add Route", systemImage: "plus") { editor = EditorSelection(route: nil) }
-                    .disabled(store.routes.count >= 5).keyboardShortcut("n", modifiers: .command)
+                    .buttonStyle(.borderedProminent).disabled(store.routes.count >= 5).keyboardShortcut("n", modifiers: .command)
             }
             if let error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
         }.padding(24).frame(minWidth: 580, minHeight: 400)
