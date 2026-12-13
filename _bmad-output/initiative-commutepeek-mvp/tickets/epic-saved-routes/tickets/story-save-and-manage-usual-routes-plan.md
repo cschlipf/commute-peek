@@ -183,3 +183,18 @@ The user approved this plan and requested implementation without further routine
 | Identity and capacity | `testTransactionsIdentityCapacityRestartAndEvents`, `testFailedEditAndReorderKeepDiskStateAndEvents` | Five-route UI, drag and keyboard actions pending |
 | Transaction boundaries | `testFailureSafetyValidationAndDraftIsolation`, `testFailedEditAndReorderKeepDiskStateAndEvents`, `testReadErrorsAndInvalidFilesNeverBecomeEmptyConfiguration`, `testAtomicFileRoundtripAndCorruptionPreserved` | Native cancel/confirmation and visible errors pending |
 | Consumer contract | `testTransactionsIdentityCapacityRestartAndEvents`, `testFailedEditAndReorderKeepDiskStateAndEvents` | No future provider integration claimed |
+
+### Native verification follow-up — observed unlocked session
+
+Observed directly through cua_repl on the installed product:
+
+- Existing K15t route opened with saved destination/address, Driving mode and selected fixed origin. A changed display-name draft was cancelled; the original saved name and list remained intact.
+- Command-N opened Add Route. Driving and Transit were unselected (the Choose a mode segment was selected); Current location was selected; Save was disabled.
+- Real destination search for Stadtbibliothek Stuttgart returned a concrete place and identifying address. Selecting it, entering the clearly named public test route `Native verification — Library`, choosing Transit and Fixed starting point, then selecting Stuttgart Hauptbahnhof through real search enabled Save. Saving appended it after K15t. No current-location permission was requested.
+- The second route's reorder menu exposed Move Up enabled and Move Down disabled. Down/Return selected Move Up and moved the public test route before K15t. Its saved name/mode/endpoints remained intact.
+- Two native drag attempts (handle and selected row content) did not change order. This is an observed failed automation attempt, not yet proof that drag reordering cannot work for a human. Needs investigation/retest.
+- The accessibility snapshot presented each list row as a combined element containing edit/remove labels rather than distinct action elements; coordinate clicking Edit worked. Full keyboard access and VoiceOver remain unverified; investigate grouping before claiming accessible controls pass.
+
+After an interruption, current saved configuration was read without modification: order remains Native verification — Library, K15t. The user's K15t configuration was preserved. The public test route and changed order are intentionally recorded as unfinished cleanup: restore K15t first and remove only the generated public test route through the native confirmation flow when its window is accessible.
+
+Capacity, native restart, removal confirmation/cancellation and final cleanup remain pending. A resumed CUA lookup returned cgWindowNotFound for the installed app; Finder desktop could be observed but did not provide an actionable app window. Do not equate this with a confirmed locked screen or a failed application launch.

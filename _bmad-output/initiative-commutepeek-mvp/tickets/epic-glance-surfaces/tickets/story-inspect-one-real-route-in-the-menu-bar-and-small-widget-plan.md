@@ -147,3 +147,14 @@ After review fixes, all 40 tests passed: 26 model XCTest, 11 original Swift Test
 | Packaging | Unsigned/signed product Xcode builds, embedded sandboxed extension entitlements inspected, development signature and canonical install verified; widget registration/extension read/render pending |
 
 The unchecked final execution task now concerns remaining native evidence only; documentation, review, deterministic checks and local recording are complete. Built is implementation status, not acceptance. Deferred Apple display/cache applicability remains unresolved; no release clearance is claimed.
+
+### Native widget follow-up — registration and route configuration observed
+
+Observed directly through cua_repl in WidgetKit Simulator:
+
+- The native widget chooser listed CommutePeek separately from CommuterSpike. Under CommutePeek it listed CommutePeek Route / CommutePeekSmall.
+- Opening the product widget displayed a native timeline with the setup prompt, not a fabricated ETA. Info identified the product extension at the repository build/CommutePeek.app path, kind CommutePeekSmall, size systemSmall and RouteIntent. This is real product registration/rendering evidence for the setup state, not a real-route ETA render or desktop placement.
+- Configure Intent opened the native route picker. It read both saved route names (Native verification — Library and K15t), establishing actual extension-side access to shared configuration. Selected the public test route and confirmed Done.
+- Timeline was selected after configuration, but interruption occurred before observing a loaded configured result. On resume, WidgetKit Simulator and the installed host each returned cgWindowNotFound. Finder's desktop was observable; no claim that the screen was locked is made.
+
+Remaining native evidence: configured real-route widget ETA/error/timestamp, matching host menu/popover, actual Maps launch/endpoints, native failure/recovery/absent-host expiry/restart, desktop placement, VoiceOver/tint and public-test-route cleanup. Widget registration, setup-state rendering and extension shared-configuration read are now observed and should no longer be described as entirely unverified. No real-result render or snapshot read is inferred solely from the intent route choices.
