@@ -12,4 +12,7 @@ fi
 mkdir -p "$HOME/Applications"
 ditto "$app_path" "$install_path"
 codesign --verify --deep --strict "$install_path"
+# An in-place development update can otherwise leave old widget gallery metadata.
+# Refresh only this signed app; never reset the user's registration database.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$install_path"
 printf '%s\n' "$install_path"

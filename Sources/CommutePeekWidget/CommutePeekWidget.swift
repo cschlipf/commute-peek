@@ -20,12 +20,25 @@ struct RouteQuery: EntityQuery {
 }
 struct RouteIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Route"
-    static let description = IntentDescription("Choose one saved route.")
-    @Parameter(title: "Route") var route: RouteEntity?
+    static let description = IntentDescription("Choose one route for Small or two different routes for Medium.")
+    // Keep the existing intent and property identity so configured small widgets retain their route.
+    @Parameter(title: "First Route") var route: RouteEntity?
+    @Parameter(title: "Second Route") var secondRoute: RouteEntity?
+    static var parameterSummary: some ParameterSummary {
+        Switch(.widgetFamily) {
+            Case(.systemMedium) {
+                Summary { \.$route; \.$secondRoute }
+            }
+            DefaultCase {
+                Summary { \.$route }
+            }
+        }
+    }
 }
 struct Entry: TimelineEntry {
     var date: Date
     var routeID: String?
+    var secondRouteID: String? = nil
     var session: UUID?
 }
 struct Provider: AppIntentTimelineProvider {
@@ -39,19 +52,27 @@ struct Provider: AppIntentTimelineProvider {
         let snapshot = try? SharedContainer().resultsURL
         let active = snapshot.flatMap { try? FileResultSnapshots(url: $0).readActive(at: now) }
         let dates = [now] + GlancePresentation.transitionDates(snapshot: active, after: now)
-        return dates.map { Entry(date: $0, routeID: configuration.route?.id, session: active?.session) }
+        return dates.map { Entry(date: $0, routeID: configuration.route?.id, secondRouteID: configuration.secondRoute?.id, session: active?.session) }
     }
 }
 struct WidgetView: View {
     let entry: Entry
+    @Environment(\.widgetFamily) private var family
     @MainActor var body: some View {
         // Validate against current files even when WidgetKit renders an old cached entry.
         let readAt = Date()
         let now = max(readAt, entry.date)
         let container = try? SharedContainer()
-        let content = container?.widgetContents(ids: [entry.routeID.map(RouteID.init)], at: now, readAt: readAt, expectedSession: entry.session).first ?? .recovery(.storageUnavailable)
-        SmallWidgetContent(content: content, now: now)
-            .containerBackground(.background, for: .widget)
+        let ids = family == .systemMedium ? [entry.routeID, entry.secondRouteID] : [entry.routeID]
+        let contents = container?.widgetContents(ids: ids.map { $0.map(RouteID.init) }, at: now, readAt: readAt, expectedSession: entry.session)
+            ?? ids.map { _ in .recovery(.storageUnavailable) }
+        Group {
+            if family == .systemMedium {
+                MediumWidgetContent(contents: contents, now: now)
+            } else {
+                SmallWidgetContent(content: contents.first ?? .recovery(.storageUnavailable), now: now)
+            }
+        }.containerBackground(.background, for: .widget)
     }
 }
 struct SmallWidgetContent: View {
@@ -95,50 +116,17 @@ struct SmallWidgetContent: View {
 private extension SmallWidgetContent {
     var recoveryMessage: String { if case .recovery(let recovery) = content { recovery.message } else { "" } }
 }
-struct CommutePeekSmallWidget: Widget {
+/// One gallery entry; the retained kind also preserves existing small-widget identity.
+struct CommutePeekWidget: Widget {
     let kind = "CommutePeekSmall"
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: RouteIntent.self, provider: Provider()) { WidgetView(entry: $0) }
-            .configurationDisplayName("CommutePeek Route").description("One saved route, using the app’s latest estimate.")
-            .supportedFamilies([.systemSmall])
+            .configurationDisplayName("CommutePeek")
+            .description("Travel times for one route in Small or two routes in Medium.")
+            .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
-struct MediumRouteIntent: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Routes"
-    static let description = IntentDescription("Choose two different saved routes.")
-    @Parameter(title: "First Route") var firstRoute: RouteEntity?
-    @Parameter(title: "Second Route") var secondRoute: RouteEntity?
-}
-struct MediumEntry: TimelineEntry {
-    var date: Date
-    var ids: [String?]
-    var session: UUID?
-}
-struct MediumProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> MediumEntry { MediumEntry(date: .now, ids: [nil, nil]) }
-    func snapshot(for configuration: MediumRouteIntent, in context: Context) async -> MediumEntry { await entries(configuration).first! }
-    func timeline(for configuration: MediumRouteIntent, in context: Context) async -> Timeline<MediumEntry> {
-        Timeline(entries: await entries(configuration), policy: .after(Date().addingTimeInterval(300)))
-    }
-    @MainActor private func entries(_ configuration: MediumRouteIntent) -> [MediumEntry] {
-        let now = Date()
-        let active = (try? SharedContainer().resultsURL).flatMap { try? FileResultSnapshots(url: $0).readActive(at: now) }
-        return ([now] + GlancePresentation.transitionDates(snapshot: active, after: now)).map {
-            MediumEntry(date: $0, ids: [configuration.firstRoute?.id, configuration.secondRoute?.id], session: active?.session)
-        }
-    }
-}
-struct MediumWidgetView: View {
-    let entry: MediumEntry
-    @MainActor var body: some View {
-        let readAt = Date(), now = max(Date(), entry.date)
-        let container = try? SharedContainer()
-        let contents = container?.widgetContents(ids: entry.ids.map { $0.map(RouteID.init) }, at: now, readAt: readAt, expectedSession: entry.session) ?? entry.ids.map { _ in .recovery(.storageUnavailable) }
-        MediumWidgetContent(contents: contents, now: now)
-            .containerBackground(.background, for: .widget)
-    }
-}
 struct MediumWidgetContent: View {
     let contents: [WidgetRouteContent]
     let now: Date
@@ -184,17 +172,9 @@ struct MediumWidgetContent: View {
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
-struct CommutePeekMediumWidget: Widget {
-    let kind = "CommutePeekMedium"
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: kind, intent: MediumRouteIntent.self, provider: MediumProvider()) { MediumWidgetView(entry: $0) }
-            .configurationDisplayName("CommutePeek Routes").description("Two independently selected routes, using the app’s latest estimates.")
-            .supportedFamilies([.systemMedium])
-    }
-}
 #if !WIDGET_RENDER_CHECK
 @main struct CommutePeekWidgets: WidgetBundle {
-    var body: some Widget { CommutePeekSmallWidget(); CommutePeekMediumWidget() }
+    var body: some Widget { CommutePeekWidget() }
 }
 
 #endif

@@ -38,7 +38,6 @@ import SwiftUI
         producer = EstimateProducer(provider: AppleEstimateProvider(), location: location, publisher: publisher)
         producer.didPublish = {
             WidgetCenter.shared.reloadTimelines(ofKind: "CommutePeekSmall")
-            WidgetCenter.shared.reloadTimelines(ofKind: "CommutePeekMedium")
         }
         producer.configure(store.isLoaded ? store.routes : [])
         observer = store.observe { [weak self] change in
