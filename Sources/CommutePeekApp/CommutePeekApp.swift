@@ -11,12 +11,8 @@ import Darwin
         }
     }
     var body: some Scene {
-        Window("Routes — CommutePeek", id: "routes") {
-            RoutesView(store: controller.store, menuSelection: controller.menuSelection, reload: controller.reloadRoutes)
-
-        }.defaultSize(width: 640, height: 520)
         MenuBarExtra {
-            GlancePopover(controller: controller)
+            GlanceMenu(controller: controller)
         } label: {
             let now = controller.evaluationDate
             let glance = controller.glance(at: now)
@@ -29,6 +25,6 @@ import Darwin
                     }
                 }
                     .help(glance.map { $0.helpText(at: now) } ?? "CommutePeek — Add Route")
-        }.menuBarExtraStyle(.window)
+        }.menuBarExtraStyle(.menu)
     }
 }

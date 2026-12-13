@@ -1,58 +1,25 @@
 import SwiftUI
 import WidgetKit
-import AppIntents
 import CommutePeekModel
 
-struct RouteEntity: AppEntity {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Route"
-    static let defaultQuery = RouteQuery()
-    var id: String
-    var name: String
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
-}
-struct RouteQuery: EntityQuery {
-    func entities(for identifiers: [String]) async throws -> [RouteEntity] {
-        try await suggestedEntities().filter { identifiers.contains($0.id) }
-    }
-    func suggestedEntities() async throws -> [RouteEntity] {
-        try SharedContainer().readConfiguration().routes.map { RouteEntity(id: $0.id.rawValue, name: $0.name) }
-    }
-}
-struct RouteIntent: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Route"
-    static let description = IntentDescription("Choose one route for Small or two different routes for Medium.")
-    // Keep the existing intent and property identity so configured small widgets retain their route.
-    @Parameter(title: "First Route") var route: RouteEntity?
-    @Parameter(title: "Second Route") var secondRoute: RouteEntity?
-    static var parameterSummary: some ParameterSummary {
-        Switch(.widgetFamily) {
-            Case(.systemMedium) {
-                Summary { \.$route; \.$secondRoute }
-            }
-            DefaultCase {
-                Summary { \.$route }
-            }
-        }
-    }
-}
 struct Entry: TimelineEntry {
     var date: Date
-    var routeID: String?
-    var secondRouteID: String? = nil
     var session: UUID?
 }
-struct Provider: AppIntentTimelineProvider {
+struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> Entry { Entry(date: .now) }
-    func snapshot(for configuration: RouteIntent, in context: Context) async -> Entry { await entries(configuration).first! }
-    func timeline(for configuration: RouteIntent, in context: Context) async -> Timeline<Entry> {
-        Timeline(entries: await entries(configuration), policy: .after(Date().addingTimeInterval(300)))
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (Entry) -> Void) {
+        Task { @MainActor in completion(entries().first!) }
     }
-    @MainActor private func entries(_ configuration: RouteIntent) -> [Entry] {
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<Entry>) -> Void) {
+        Task { @MainActor in completion(Timeline(entries: entries(), policy: .after(Date().addingTimeInterval(300)))) }
+    }
+    @MainActor private func entries() -> [Entry] {
         let now = Date()
         let snapshot = try? SharedContainer().resultsURL
         let active = snapshot.flatMap { try? FileResultSnapshots(url: $0).readActive(at: now) }
         let dates = [now] + GlancePresentation.transitionDates(snapshot: active, after: now)
-        return dates.map { Entry(date: $0, routeID: configuration.route?.id, secondRouteID: configuration.secondRoute?.id, session: active?.session) }
+        return dates.map { Entry(date: $0, session: active?.session) }
     }
 }
 struct WidgetView: View {
@@ -63,9 +30,9 @@ struct WidgetView: View {
         let readAt = Date()
         let now = max(readAt, entry.date)
         let container = try? SharedContainer()
-        let ids = family == .systemMedium ? [entry.routeID, entry.secondRouteID] : [entry.routeID]
-        let contents = container?.widgetContents(ids: ids.map { $0.map(RouteID.init) }, at: now, readAt: readAt, expectedSession: entry.session)
-            ?? ids.map { _ in .recovery(.storageUnavailable) }
+        let count = family == .systemMedium ? 2 : 1
+        let contents = container?.orderedWidgetContents(count: count, at: now, readAt: readAt, expectedSession: entry.session)
+            ?? Array(repeating: .recovery(.storageUnavailable), count: count)
         Group {
             if family == .systemMedium {
                 MediumWidgetContent(contents: contents, now: now)
@@ -110,19 +77,19 @@ struct SmallWidgetContent: View {
             .accessibilityLabel(glance?.route.name ?? "CommutePeek")
             .accessibilityValue(glance?.accessibilitySummary(at: now) ?? recoveryMessage)
             .help(glance?.helpText(at: now) ?? recoveryMessage)
-            .widgetURL(glance?.mapsHandoff?.url ?? URL(string: "commutepeek://routes")!)
+            .widgetURL(glance?.mapsHandoff?.url)
     }
 }
 private extension SmallWidgetContent {
     var recoveryMessage: String { if case .recovery(let recovery) = content { recovery.message } else { "" } }
 }
-/// One gallery entry; the retained kind also preserves existing small-widget identity.
+/// One gallery entry; existing placements resolve the current saved order.
 struct CommutePeekWidget: Widget {
     let kind = "CommutePeekSmall"
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: kind, intent: RouteIntent.self, provider: Provider()) { WidgetView(entry: $0) }
+        StaticConfiguration(kind: kind, provider: Provider()) { WidgetView(entry: $0) }
             .configurationDisplayName("CommutePeek")
-            .description("Travel times for one route in Small or two routes in Medium.")
+            .description("Your first route in Small and first two routes in Medium. Reorder routes in CommutePeek to change them.")
             .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -135,7 +102,7 @@ struct MediumWidgetContent: View {
             ForEach(Array(contents.enumerated()), id: \.offset) { index, content in
                 if index > 0 { Divider() }
                 if case .glance(let glance) = content {
-                    Link(destination: glance.mapsHandoff?.url ?? URL(string: "commutepeek://routes")!) {
+                    GuardedMapsRow(url: glance.mapsHandoff?.url) {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Image(systemName: glance.symbol).foregroundStyle(.blue)
@@ -191,5 +158,15 @@ struct WidgetOrigin: View {
             }
         }.font(.caption).accessibilityElement(children: .ignore)
             .accessibilityLabel(glance.originText(at: now)).help(glance.originText(at: now))
+    }
+}
+
+/// An unavailable journey remains readable without becoming a management link.
+private struct GuardedMapsRow<Content: View>: View {
+    let url: URL?
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        if let url { Link(destination: url, label: content) }
+        else { content() }
     }
 }

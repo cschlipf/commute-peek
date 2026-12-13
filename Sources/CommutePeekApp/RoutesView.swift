@@ -4,7 +4,6 @@ import CommutePeekModel
 private struct EditorSelection: Identifiable { let id = UUID(); let route: RouteConfiguration? }
 struct RoutesView: View {
     let store: RouteStore
-    let menuSelection: MenuRouteSelection
     let reload: () -> Void
     @State private var editor: EditorSelection?
     @State private var removal: RouteConfiguration?
@@ -17,6 +16,7 @@ struct RoutesView: View {
                 Button("Try Again", action: reload)
             } else {
                 Text("\(store.routes.count) of 5 routes").foregroundStyle(.secondary)
+                Text("The first route appears in the menu bar and Small widget. Medium shows the first two. Drag routes to change the order.").font(.callout).foregroundStyle(.secondary)
                 if store.routes.isEmpty {
                     ContentUnavailableView("Your first route", systemImage: "point.topleft.down.to.point.bottomright.curvepath", description: Text("Save your usual journeys here."))
                 } else {
@@ -60,7 +60,7 @@ struct RoutesView: View {
             .confirmationDialog("Remove “\(removal?.name ?? "")”?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible) {
                 if let route = removal { Button("Remove", role: .destructive) { perform { try store.remove(route.id) }; removal = nil } }
                 Button("Cancel", role: .cancel) { removal = nil }
-            } message: { Text(removal.map { MenuRouteSelection.removalMessage(for: $0.id, selected: menuSelection.routeID, routes: store.routes) } ?? "") }
+            } message: { Text(removal.map { OrderedRoutes.removalMessage(for: $0.id, routes: store.routes) } ?? "") }
     }
     private func perform(_ action: () throws -> Void) {
         do { try action(); error = nil } catch { self.error = "Could not save changes: \(error.localizedDescription)" }

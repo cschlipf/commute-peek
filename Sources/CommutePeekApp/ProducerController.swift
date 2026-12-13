@@ -7,12 +7,15 @@ import SwiftUI
 /// App lifetime owner, independent of route-management windows.
 @MainActor @Observable final class ProducerController: NSObject, NSApplicationDelegate {
     let store: RouteStore
-    let menuSelection: MenuRouteSelection
-    override convenience init() { self.init(store: RouteStore(), menuSelection: MenuRouteSelection()) }
-    init(store: RouteStore, menuSelection: MenuRouteSelection, producer: EstimateProducer? = nil, shared: SharedContainer? = nil) {
-        self.store = store; self.menuSelection = menuSelection; self.producer = producer; self.shared = shared
+    override convenience init() { self.init(store: RouteStore()) }
+    init(store: RouteStore, producer: EstimateProducer? = nil, shared: SharedContainer? = nil, mapsOpener: @escaping @MainActor (MapsJourney) -> Void = openMaps, managementPresenter: (() -> Void)? = nil, recoveryPresenter: ((String, @escaping () -> Void) -> Void)? = nil) {
+        self.store = store; self.producer = producer; self.shared = shared
+        self.mapsOpener = mapsOpener; self.managementPresenter = managementPresenter; self.recoveryPresenter = recoveryPresenter
         super.init()
     }
+    private let mapsOpener: @MainActor (MapsJourney) -> Void
+    private let managementPresenter: (() -> Void)?
+    private let recoveryPresenter: ((String, @escaping () -> Void) -> Void)?
     let location = CurrentLocationProvider()
     private(set) var producer: EstimateProducer!
     var evaluationDate = Date()
@@ -25,7 +28,6 @@ import SwiftUI
     private var observer: UUID?
     private var wakeObserver: NSObjectProtocol?
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if store.isLoaded { menuSelection.reconcile(store.routes.map(\.id)) }
         let publisher: any SnapshotPublishing
         do {
             let container = try SharedContainer(); shared = container
@@ -74,8 +76,7 @@ import SwiftUI
         synchronizeRoutes()
         producer?.requestRefresh()
     }
-    private func synchronizeRoutes() {
-        menuSelection.reconcile(store.routes.map(\.id))
+    func synchronizeRoutes() {
         do {
             try shared?.writeConfiguration(store.routes)
             if shared != nil { sharingError = nil }
@@ -83,10 +84,9 @@ import SwiftUI
         producer?.configure(store.routes)
     }
     func glance(at now: Date) -> GlancePresentation? {
-        guard let id = menuSelection.routeID else { return nil }
+        guard let id = store.routes.first?.id else { return nil }
         return glance(routeID: id, at: now)
     }
-    func selectMenuRoute(_ id: RouteID) { menuSelection.select(id, in: store.routes.map(\.id)) }
     func glance(routeID: RouteID, at now: Date) -> GlancePresentation? {
         guard let route = store.routes.first(where: { $0.id == routeID }) else { return nil }
         guard let shared else { return GlancePresentation(route: route, snapshot: nil, at: now) }
@@ -101,45 +101,43 @@ import SwiftUI
     }
     func refresh() { producer?.requestRefresh() }
     func handle(_ url: URL) {
-        if url.scheme == "commutepeek", url.host == "routes" {
-            showRoutes()
-            return
-        }
-        guard let link = MapsHandoff(url: url), let journey = producer?.mapsJourney(for: link, at: Date()) else {
+        guard let link = MapsHandoff(url: url) else { return }
+        guard let journey = producer?.mapsJourney(for: link, at: Date()) else {
             handoffError = "This journey is no longer available. Refresh the route before opening Maps."
-            let window = showRoutes()
+            let retry: () -> Void = { [weak self] in self?.refresh() }
+            if let recoveryPresenter { recoveryPresenter(handoffError!, retry); return }
             let alert = NSAlert()
             alert.messageText = "Journey unavailable"
             alert.informativeText = handoffError!
             alert.addButton(withTitle: "Refresh Routes")
             alert.addButton(withTitle: "Close")
-            alert.buttons.first?.isEnabled = producer?.isRefreshing != true
-            alert.beginSheetModal(for: window) { [weak self] response in
-                if response == .alertFirstButtonReturn { self?.refresh() }
-            }
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            if alert.runModal() == .alertFirstButtonReturn { retry() }
             return
         }
-        handoffError = nil; openMaps(journey)
+        handoffError = nil; mapsOpener(journey)
     }
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls { handle(url) }
     }
-    @discardableResult private func showRoutes() -> NSWindow {
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { false }
+    func showRoutes() {
+        if let managementPresenter { managementPresenter(); return }
         let window: NSWindow
         if let existing = NSApplication.shared.windows.first(where: { $0.title == "Routes — CommutePeek" }) {
             window = existing
         } else if let routesWindow {
             window = routesWindow
         } else {
-            window = NSWindow(contentViewController: NSHostingController(rootView: RoutesView(store: store, menuSelection: menuSelection, reload: { [weak self] in self?.reloadRoutes() })))
+            window = NSWindow(contentViewController: NSHostingController(rootView: RoutesView(store: store, reload: { [weak self] in self?.reloadRoutes() })))
             window.title = "Routes — CommutePeek"
             window.setContentSize(NSSize(width: 640, height: 520))
             window.isReleasedWhenClosed = false
+            window.isRestorable = false
             routesWindow = window
         }
         window.makeKeyAndOrderFront(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
-        return window
     }
     /// Signed, read-only owning-process inspection. Never constructs or purges a producer.
     static func diagnoseSharing() {

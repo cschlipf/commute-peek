@@ -39,13 +39,15 @@ import CommutePeekModel
             ("long-origin-next-day", .glance(glance())),
             ("current-origin-next-day", .glance(glance(current: true))),
             ("missing-departure-no-trend", .glance(glance(departure: false, trend: nil))),
-            ("choose", .recovery(.chooseRoute)), ("deleted", .recovery(.missingRoute)),
+            ("add-another", .recovery(.addAnotherRoute)),
             ("empty", .recovery(.noSavedRoutes)), ("storage", .recovery(.storageUnavailable))
         ]
         for (name, content) in cases {
             try render("small-" + name, SmallWidgetContent(content: content, now: now), width: 170, height: 170)
             try render("medium-" + name, MediumWidgetContent(contents: [content, .glance(glance())], now: now), width: 364, height: 170)
         }
+        try render("medium-one-route", MediumWidgetContent(contents: [.glance(glance()), .recovery(.addAnotherRoute)], now: now), width: 364, height: 170)
+        try render("medium-no-routes", MediumWidgetContent(contents: [.recovery(.noSavedRoutes), .recovery(.noSavedRoutes)], now: now), width: 364, height: 170)
         print("Synthetic standard SwiftUI only; WidgetKit margins, system tint and spoken VoiceOver still require native verification.")
     }
 }

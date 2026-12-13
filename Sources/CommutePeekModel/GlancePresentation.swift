@@ -75,7 +75,7 @@ public struct GlancePresentation: Sendable {
         if let error = result?.error { pieces.append(error.message) }
         if let date = result?.successfulRequestedAt { pieces.append("\(result?.availability == .current ? "Updated" : "Last success") \(Self.time(date, relativeTo: now))") }
         if result?.availability == .previous { pieces.append("Not current") }
-        if result?.duration == nil && result?.error == nil && !isInitialLoading { pieces.append("Open CommutePeek to update this route.") }
+        if result?.duration == nil && result?.error == nil && !isInitialLoading { pieces.append("Choose Refresh Routes in the CommutePeek menu.") }
         return pieces.joined(separator: " · ")
     }
     public static func duration(_ seconds: TimeInterval) -> String {

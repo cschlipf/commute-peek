@@ -10,7 +10,26 @@ if ! codesign -dvv "$app_path" 2>&1 | rg '^Authority=Apple Development:' >/dev/n
   exit 1
 fi
 mkdir -p "$HOME/Applications"
-ditto "$app_path" "$install_path"
+# Replace the bundle, rather than merging files: a static widget must not inherit
+# the previous build's obsolete App Intent metadata. User data lives outside it.
+install_stage="$(mktemp -d "$HOME/Applications/.CommutePeek-install.XXXXXX")"
+cleanup() {
+  install_status=$?
+  if [ "$install_status" -ne 0 ] && [ -e "$install_stage/previous.app" ]; then
+    rm -rf "$install_path"
+    mv "$install_stage/previous.app" "$install_path"
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$install_path" || true
+  fi
+  rm -rf "$install_stage"
+  return "$install_status"
+}
+trap cleanup EXIT
+ditto "$app_path" "$install_stage/CommutePeek.app"
+codesign --verify --deep --strict "$install_stage/CommutePeek.app"
+if [ -e "$install_path" ]; then
+  mv "$install_path" "$install_stage/previous.app"
+fi
+mv "$install_stage/CommutePeek.app" "$install_path"
 codesign --verify --deep --strict "$install_path"
 # An in-place development update can otherwise leave old widget gallery metadata.
 # Refresh only this signed app; never reset the user's registration database.

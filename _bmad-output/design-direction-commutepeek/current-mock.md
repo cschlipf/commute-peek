@@ -6,6 +6,10 @@ Stand: 12. Dezember 2026. Statischer Designentwurf mit Beispieldaten, keine impl
 
 Quelle: aktueller [Brief 1.5](../brief-commutepeek/brief-commutepeek.md), insbesondere SC-7 bis SC-9, und [MVP-Umsetzungsplan](../initiative-commutepeek-mvp/mvp-implementation-plan.md). Diese Referenz ersetzt frühere widersprüchliche Zwischenstände.
 
+## Historical design direction — superseded where selection is described
+
+The saved-order decision at the end of this document supersedes all earlier favorite, independent-slot and popover selection descriptions.
+
 ## Erhaltene Designrichtung
 
 Systemschrift und SF Symbols; konsistente Schriftrollen. Gleichrangige Menüaktionen 14 pt regular, Trennlinie vor Beenden. Kleines Widget ein Ziel, mittleres zwei; diese Größenwahl bleibt ein Vorschlag. Ab 60 Minuten Stunden und Minuten, einschließlich „1 Std. 0 Min.“ für exakt 60 Minuten.
@@ -80,3 +84,9 @@ Freshness thresholds, retention lifetime, moving-origin invalidation, restart be
 
 ## Unified widget gallery entry — December 13, 2026
 User requested one widget entry with Small and Medium size options, replacing the separate singular/plural entries. Display name: **CommutePeek**. Small shows one route; Medium shows two distinct independently chosen routes. The optional Second Route control appears only for Medium. This changes gallery organization, not the approved widget layouts or slot behavior. The retained kind/intent/property identities preserve the existing small-widget configuration path; the former standalone medium kind is retired and requires re-adding Medium from the unified entry if used. Cross-kind automatic migration is not promised. See [implementation and native verification](../initiative-commutepeek-mvp/plan-8-refresh-native-widget-discovery.md).
+
+## Confirmed correction — December 13, 2026
+The normal native menu replaces the separate window-style popover selector. Edit Routes… explicitly opens/reuses the Routes editor; each editor row has a separate 32 pt favorite star. Exactly one star is filled. Switching it only persists the menu bar selection, leaves the editor open, and displays persistence failures there. Earlier popover-star instructions are superseded. Route/widget clicks open Maps only, with captured-origin and identity fences preserved; startup, URL launch and Dock reopen never automatically open route management. Unavailable widget content has no management fallback link. Native Edit Widget still configures independent Small/Medium slots.
+
+## Current saved-order decision — December 13, 2026
+No favorite, star, route-selector popover or widget route chooser. The first saved route appears in the menu bar and Small widget; Medium shows the first two in saved order. Reordering in Edit Routes… controls every surface. Deletion promotes the remaining routes naturally. With one saved route, Medium’s second row says to add another using Edit Routes… in the CommutePeek menu. With none, setup guidance points to the same explicit menu action. Existing widget placements use current order and ignore former per-instance choices. Native static widget configuration retains the unified gallery kind and Small/Medium layouts. This supersedes both the earlier independent-selection decisions and the interim editor-favorite correction above. Maps-only clicks and explicit reusable editor management remain required.

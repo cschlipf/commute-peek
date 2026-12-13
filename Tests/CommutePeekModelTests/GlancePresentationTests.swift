@@ -74,7 +74,7 @@ import XCTest
             let expired = GlancePresentation(route: route, snapshot: value, at: t.addingTimeInterval(600.001))
             XCTAssertEqual(expired.durationText, "Unavailable")
             XCTAssertTrue(expired.showsWarning)
-            XCTAssertTrue(expired.statusText(at: t).contains("Open CommutePeek"))
+            XCTAssertTrue(expired.statusText(at: t).contains("Refresh Routes in the CommutePeek menu"))
         }
         let queued = snapshot()
         checkLoading(queued)
@@ -126,7 +126,7 @@ import XCTest
         XCTAssertEqual(disk.snapshots.last?.publishedAt, now)
         XCTAssertEqual(glance().durationText, "Unavailable")
         XCTAssertTrue(glance().showsWarning)
-        XCTAssertTrue(glance().statusText(at: now).contains("Open CommutePeek"))
+        XCTAssertTrue(glance().statusText(at: now).contains("Refresh Routes in the CommutePeek menu"))
         producer.configure([route]) // A later idle republication must remain unavailable.
         XCTAssertEqual(glance().durationText, "Unavailable")
         provider.fail = true

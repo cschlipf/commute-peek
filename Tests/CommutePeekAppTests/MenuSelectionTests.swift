@@ -1,14 +1,16 @@
 import XCTest
+import AppKit
 import CommutePeekModel
 @testable import CommutePeekApp
 
 private final class SelectionMemory: RoutePersistence {
     var data: Data?
     var failsRead = false
+    var failsWrite = false
     func read() throws -> Data? {
         if failsRead { throw RouteStoreError.unavailable }; return data
     }
-    func write(_ data: Data) throws { self.data = data }
+    func write(_ data: Data) throws { if failsWrite { throw RouteStoreError.unavailable }; self.data = data }
 }
 @MainActor private final class SelectionProvider: EstimateProviding {
     var calls = 0
@@ -18,7 +20,8 @@ private final class SelectionMemory: RoutePersistence {
     }
 }
 @MainActor private final class SelectionLocation: CurrentLocationProviding {
-    func currentLocation() async throws -> SelectedPlace { throw RouteStoreError.unavailable }
+    var place: SelectedPlace?
+    func currentLocation() async throws -> SelectedPlace { if let place { return place }; throw RouteStoreError.unavailable }
 }
 @MainActor private final class SelectionPublisher: SnapshotPublishing {
     var writes = 0
@@ -26,71 +29,109 @@ private final class SelectionMemory: RoutePersistence {
     func purge() throws {}
 }
 @MainActor final class MenuSelectionTests: XCTestCase {
-    func testConfigurationLoadRetrySynchronizesWithoutCommittedEvents() async throws {
-        for restoresExplicitChoice in [false, true] {
-            let disk = SelectionMemory(), menuDisk = SelectionMemory()
-            let saved = RouteStore(persistence: disk)
-            let place = SelectedPlace(name: "Origin", address: "", latitude: 0, longitude: 0)
-            for name in ["A", "B"] {
-                try saved.save(RouteConfiguration(name: name, destination: place, origin: .fixed(place), mode: .driving))
-            }
-            if restoresExplicitChoice {
-                let selection = MenuRouteSelection(persistence: menuDisk)
-                selection.select(saved.routes[1].id, in: saved.routes.map(\.id))
-            }
-            let savedData = disk.data
-            disk.failsRead = true
-            let store = RouteStore(persistence: disk)
-            XCTAssertFalse(store.isLoaded)
-            let selection = MenuRouteSelection(persistence: menuDisk)
-            let provider = SelectionProvider(), publisher = SelectionPublisher()
-            let producer = EstimateProducer(provider: provider, location: SelectionLocation(), publisher: publisher)
-            let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
-            defer { try? FileManager.default.removeItem(at: root) }
-            let shared = SharedContainer(root: root)
-            try shared.writeConfiguration([])
-            let controller = ProducerController(store: store, menuSelection: selection, producer: producer, shared: shared)
-            var events = 0
-            _ = store.observe { _ in events += 1 }
-            let selectionBeforeFailure = selection.routeID
-            controller.reloadRoutes()
-            XCTAssertFalse(store.isLoaded)
-            XCTAssertEqual(selection.routeID, selectionBeforeFailure)
-            XCTAssertTrue(try shared.readConfiguration().routes.isEmpty)
-            XCTAssertTrue(producer.results.isEmpty)
-            XCTAssertEqual(provider.calls, 0)
-            XCTAssertEqual(disk.data, savedData)
-            disk.failsRead = false
-            let estimates = expectation(description: "Retry immediately requests saved estimates")
-            estimates.expectedFulfillmentCount = 2
-            provider.didEstimate = { estimates.fulfill() }
-            controller.reloadRoutes()
-            XCTAssertTrue(store.isLoaded)
-            XCTAssertEqual(selection.routeID, saved.routes[restoresExplicitChoice ? 1 : 0].id)
-            XCTAssertEqual(try shared.readConfiguration().routes, saved.routes)
-            XCTAssertEqual(Set(producer.results.keys), Set(saved.routes.map(\.id)))
-            XCTAssertEqual(events, 0)
-            XCTAssertEqual(disk.data, savedData)
-            await fulfillment(of: [estimates], timeout: 2)
-            XCTAssertEqual(provider.calls, 2)
-        }
+    func testMapsRoutingNeverPresentsManagementAndRejectsStaleLinks() async throws {
+        let store = RouteStore(persistence: SelectionMemory())
+        let place = SelectedPlace(name: "Captured origin", address: "", latitude: 48, longitude: 9)
+        try store.save(RouteConfiguration(name: "A", destination: place, origin: .fixed(place), mode: .driving))
+        let route = store.routes[0], provider = SelectionProvider(), publisher = SelectionPublisher()
+        let producer = EstimateProducer(provider: provider, location: SelectionLocation(), publisher: publisher)
+        producer.configure(store.routes); await producer.refresh()
+        let requestedAt = try XCTUnwrap(producer.results[route.id]?.lastSuccess?.requestedAt)
+        let link = MapsHandoff(routeID: route.id, revision: route.comparisonVersion, session: producer.session, requestedAt: requestedAt)
+        var journeys: [MapsJourney] = [], management = 0, recoveries = 0
+        let controller = ProducerController(store: store, producer: producer,
+            mapsOpener: { journeys.append($0) }, managementPresenter: { management += 1 }, recoveryPresenter: { _, _ in recoveries += 1 })
+        controller.handle(link.url)
+        XCTAssertEqual(journeys.count, 1)
+        XCTAssertEqual(journeys.first?.origin, place)
+        XCTAssertEqual(management, 0)
+        for raw in ["commutepeek://routes", "foreign://routes", "commutepeek://maps?bad=1"] { controller.handle(URL(string: raw)!) }
+        XCTAssertEqual(management, 0)
+        XCTAssertEqual(recoveries, 0)
+        let coldProducer = EstimateProducer(provider: provider, location: SelectionLocation(), publisher: publisher)
+        let cold = ProducerController(store: store, producer: coldProducer,
+            mapsOpener: { journeys.append($0) }, managementPresenter: { management += 1 }, recoveryPresenter: { _, _ in recoveries += 1 })
+        cold.handle(link.url)
+        producer.configure([])
+        controller.handle(link.url)
+        XCTAssertEqual(recoveries, 2)
+        XCTAssertEqual(journeys.count, 1)
+        XCTAssertEqual(management, 0)
+        controller.showRoutes(); controller.showRoutes()
+        XCTAssertEqual(management, 2)
+        XCTAssertFalse(controller.applicationShouldHandleReopen(NSApplication.shared, hasVisibleWindows: false))
     }
-    func testStarOnlyWritesSelectionWithoutRefreshingOrPublishing() async throws {
-        let store = RouteStore(persistence: SelectionMemory()), selection = MenuRouteSelection(persistence: SelectionMemory())
-        let place = SelectedPlace(name: "Origin", address: "", latitude: 0, longitude: 0)
-        for name in ["A", "B"] { try store.save(RouteConfiguration(name: name, destination: place, origin: .fixed(place), mode: .driving)) }
-        selection.reconcile(store.routes.map(\.id))
+}
+
+@MainActor extension MenuSelectionTests {
+    func testCurrentOriginHandoffUsesCapturedOriginWithoutRequestingClickLocation() async throws {
+        let store = RouteStore(persistence: SelectionMemory()), location = SelectionLocation()
+        let captured = SelectedPlace(name: "Captured", address: "", latitude: 48, longitude: 9)
+        location.place = captured
+        try store.save(RouteConfiguration(name: "Current", destination: captured, origin: .currentLocation, mode: .driving))
+        let route = store.routes[0], provider = SelectionProvider(), publisher = SelectionPublisher()
+        let producer = EstimateProducer(provider: provider, location: location, publisher: publisher)
+        producer.configure(store.routes); await producer.refresh()
+        let requestedAt = try XCTUnwrap(producer.results[route.id]?.lastSuccess?.requestedAt)
+        let link = MapsHandoff(routeID: route.id, revision: route.comparisonVersion, session: producer.session, requestedAt: requestedAt)
+        location.place = SelectedPlace(name: "Click location", address: "", latitude: 49, longitude: 10)
+        var journeys: [MapsJourney] = [], management = 0
+        let controller = ProducerController(store: store, producer: producer,
+            mapsOpener: { journeys.append($0) }, managementPresenter: { management += 1 }, recoveryPresenter: { _, _ in XCTFail("Valid captured journey rejected") })
+        controller.handle(link.url)
+        XCTAssertEqual(journeys.count, 1)
+        XCTAssertEqual(journeys.first?.origin, captured)
+        XCTAssertEqual(provider.calls, 1)
+        XCTAssertEqual(management, 0)
+    }
+}
+
+@MainActor extension MenuSelectionTests {
+    func testOrderDrivesMenuAcrossReorderRestartDeletionWithoutProviderQueries() async throws {
+        let disk = SelectionMemory(), store = RouteStore(persistence: disk)
+        let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)
+        for name in ["A", "B", "C", "D", "E"] { try store.save(RouteConfiguration(name: name, destination: place, origin: .fixed(place), mode: .driving)) }
         let provider = SelectionProvider(), publisher = SelectionPublisher()
         let producer = EstimateProducer(provider: provider, location: SelectionLocation(), publisher: publisher)
         producer.configure(store.routes); await producer.refresh()
-        let results = producer.results, writes = publisher.writes
-        let controller = ProducerController(store: store, menuSelection: selection, producer: producer)
-        controller.selectMenuRoute(store.routes[1].id)
-        await Task.yield()
-        XCTAssertEqual(selection.routeID, store.routes[1].id)
-        XCTAssertEqual(provider.calls, 2)
-        XCTAssertEqual(publisher.writes, writes)
-        for route in store.routes { XCTAssertEqual(producer.results[route.id]?.lastSuccess, results[route.id]?.lastSuccess) }
-        XCTAssertEqual(controller.glance(at: Date())?.route.id, store.routes[1].id)
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shared = SharedContainer(root: root)
+        let controller = ProducerController(store: store, producer: producer, shared: shared)
+        controller.synchronizeRoutes()
+        XCTAssertEqual(controller.glance(at: Date())?.route.id, store.routes[0].id)
+        let original = store.routes
+        let success = producer.results[original[4].id]?.lastSuccess
+        try store.move(original[4].id, to: 0)
+        controller.synchronizeRoutes()
+        XCTAssertEqual(controller.glance(at: Date())?.route.id, original[4].id)
+        XCTAssertEqual(try shared.readConfiguration().routes, store.routes)
+        XCTAssertEqual(producer.results[original[4].id]?.lastSuccess, success)
+        XCTAssertEqual(provider.calls, 5)
+        let restarted = ProducerController(store: RouteStore(persistence: disk))
+        XCTAssertEqual(restarted.glance(at: Date())?.route.id, original[4].id)
+        try store.remove(original[4].id)
+        controller.synchronizeRoutes()
+        XCTAssertEqual(controller.glance(at: Date())?.route.id, original[0].id)
+        XCTAssertEqual(provider.calls, 5)
+        for route in store.routes { try store.remove(route.id) }
+        controller.synchronizeRoutes()
+        XCTAssertNil(controller.glance(at: Date()))
+    }
+    func testConfigurationLoadRetrySynchronizesWithoutCommittedEdits() throws {
+        let disk = SelectionMemory(), saved = RouteStore(persistence: disk)
+        let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)
+        try saved.save(RouteConfiguration(name: "A", destination: place, origin: .fixed(place), mode: .driving))
+        let data = disk.data
+        disk.failsRead = true
+        let store = RouteStore(persistence: disk), controller = ProducerController(store: RouteStore(persistence: SelectionMemory()))
+        XCTAssertFalse(store.isLoaded)
+        XCTAssertNil(controller.glance(at: Date()))
+        let tested = ProducerController(store: store)
+        tested.reloadRoutes(); XCTAssertFalse(store.isLoaded)
+        disk.failsRead = false
+        tested.reloadRoutes()
+        XCTAssertEqual(tested.glance(at: Date())?.route.id, saved.routes[0].id)
+        XCTAssertEqual(disk.data, data)
     }
 }
