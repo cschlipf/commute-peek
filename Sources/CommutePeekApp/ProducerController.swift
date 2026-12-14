@@ -12,8 +12,6 @@ import SwiftUI
         self.store = store; self.producer = producer; self.shared = shared
         self.mapsOpener = mapsOpener; self.managementPresenter = managementPresenter; self.recoveryPresenter = recoveryPresenter
         super.init()
-        NotificationCenter.default.addObserver(self, selector: #selector(editWidgetRoutes), name: .editWidgetRoutes, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(refreshWidgetRoutes), name: .refreshWidgetRoutes, object: nil)
     }
     private let mapsOpener: @MainActor (MapsJourney) -> Void
     private let managementPresenter: (() -> Void)?
@@ -168,8 +166,6 @@ import SwiftUI
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]), let text = String(data: data, encoding: .utf8) { print(text) }
     }
     @objc private func authorizeLocation() { location.authorize() }
-    @objc private func editWidgetRoutes() { showRoutes() }
-    @objc private func refreshWidgetRoutes() { refresh() }
     func applicationWillTerminate(_ notification: Notification) {
         timer?.invalidate(); timer = nil
         displayTimer?.invalidate(); displayTimer = nil

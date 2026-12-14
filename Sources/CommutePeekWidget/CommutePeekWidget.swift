@@ -1,6 +1,5 @@
 import SwiftUI
 import WidgetKit
-import AppIntents
 import CommutePeekModel
 
 struct Entry: TimelineEntry {
@@ -50,12 +49,6 @@ struct SmallWidgetContent: View {
     let now: Date
     private var glance: GlancePresentation? { if case .glance(let value) = content { value } else { nil } }
     var body: some View {
-        VStack(spacing: 2) {
-            routeContent
-            WidgetActionsToolbar()
-        }
-    }
-    private var routeContent: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let glance {
                 Label(glance.route.name, systemImage: glance.symbol).font(.headline).lineLimit(1).help(glance.route.name)
@@ -107,12 +100,6 @@ struct MediumWidgetContent: View {
     let contents: [WidgetRouteContent]
     let now: Date
     var body: some View {
-        VStack(spacing: 2) {
-            routeContent
-            WidgetActionsToolbar()
-        }
-    }
-    private var routeContent: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(contents.enumerated()), id: \.offset) { index, content in
                 if index > 0 { Divider() }
@@ -203,7 +190,6 @@ struct LargeWidgetContent: View {
                 Text("CommutePeek").fontWeight(.semibold)
                 Spacer()
                 if !storageUnavailable { Text("\(routes.count) \(routes.count == 1 ? "route" : "routes")") }
-                WidgetActionsToolbar()
             }.font(.system(size: 13)).foregroundStyle(.secondary)
             if storageUnavailable {
                 Text("Shared storage unavailable").font(.headline)
@@ -224,21 +210,6 @@ struct LargeWidgetContent: View {
     }
 }
 
-/// WidgetKit owns the right-click menu; explicit App Intent buttons provide
-/// management/refresh without changing the route's Maps click target.
-private struct WidgetActionsToolbar: View {
-    var body: some View {
-        HStack(spacing: 12) {
-            Button(intent: EditWidgetRoutesIntent()) {
-                Image(systemName: "pencil").frame(width: 20, height: 18)
-            }.accessibilityLabel("Edit Routes").help("Edit Routes")
-            Button(intent: RefreshWidgetRoutesIntent()) {
-                Image(systemName: "arrow.clockwise").frame(width: 20, height: 18)
-            }.accessibilityLabel("Refresh Routes").help("Refresh Routes")
-        }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-    }
-}
 private struct LargeWidgetRow: View {
     let glance: GlancePresentation
     let now: Date

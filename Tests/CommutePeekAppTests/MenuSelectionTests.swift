@@ -64,27 +64,6 @@ private final class SelectionMemory: RoutePersistence {
 }
 
 @MainActor extension MenuSelectionTests {
-    func testWidgetIntentsRouteExplicitActionsToHost() async throws {
-        let store = RouteStore(persistence: SelectionMemory())
-        let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)
-        try store.save(RouteConfiguration(name: "A", destination: place, origin: .fixed(place), mode: .driving))
-        let provider = SelectionProvider(), publisher = SelectionPublisher()
-        let producer = EstimateProducer(provider: provider, location: SelectionLocation(), publisher: publisher)
-        producer.configure(store.routes)
-        var management = 0, maps = 0
-        let controller = ProducerController(store: store, producer: producer, mapsOpener: { _ in maps += 1 }, managementPresenter: { management += 1 })
-        _ = try await EditWidgetRoutesIntent().perform()
-        XCTAssertEqual(management, 1)
-        XCTAssertEqual(provider.calls, 0)
-        let refresh = expectation(description: "Widget refresh reaches existing producer")
-        provider.didEstimate = { refresh.fulfill() }
-        _ = try await RefreshWidgetRoutesIntent().perform()
-        await fulfillment(of: [refresh], timeout: 2)
-        XCTAssertEqual(provider.calls, 1)
-        XCTAssertEqual(management, 1)
-        XCTAssertEqual(maps, 0)
-        withExtendedLifetime(controller) {}
-    }
     func testReorderReadWithPreviousDisplayTickKeepsPublishedSuccess() async throws {
         let store = RouteStore(persistence: SelectionMemory())
         let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)
