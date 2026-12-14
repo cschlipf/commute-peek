@@ -56,9 +56,10 @@ public struct GlancePresentation: Sendable {
         return "\(result?.availability == .current ? "Updated" : "Last success") \(Self.time(date, relativeTo: now))"
     }
     public var originLabel: String {
+        let prefix = route.mode == .transit && result?.actionableDeparture != nil ? "Leave from" : "From"
         switch route.origin {
-        case .fixed(let place): "From \(place.name)"
-        case .currentLocation: result?.availability == .previous ? "From captured previous location" : "From current location"
+        case .fixed(let place): return "\(prefix) \(place.name)"
+        case .currentLocation: return result?.availability == .previous ? "From captured previous location" : "\(prefix) current location"
         }
     }
     public func departureLabel(at now: Date) -> String? {

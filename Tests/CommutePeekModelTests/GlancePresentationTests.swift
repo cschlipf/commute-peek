@@ -223,6 +223,20 @@ import XCTest
         XCTAssertEqual(glance.originText(at: t), "From Station · Departure unavailable")
         XCTAssertNil(glance.result?.actionableDeparture)
     }
+    func testTransitLeaveFromWordingRequiresActionableDeparture() {
+        var route = route()
+        let value = snapshot(route)
+        let current = GlancePresentation(route: route, snapshot: value, at: t)
+        XCTAssertEqual(current.originText(at: t), "Leave from Station at \(GlancePresentation.time(t.addingTimeInterval(900), relativeTo: t))")
+        route.origin = .currentLocation
+        XCTAssertTrue(GlancePresentation(route: route, snapshot: value, at: t).originText(at: t).hasPrefix("Leave from current location at "))
+        route.mode = .driving
+        XCTAssertEqual(GlancePresentation(route: route, snapshot: value, at: t).originLabel, "From current location")
+        route.mode = .transit
+        let stale = GlancePresentation(route: route, snapshot: value, at: t.addingTimeInterval(601))
+        XCTAssertFalse(stale.originText(at: t).contains("Leave"))
+        XCTAssertNil(stale.departureLabel(at: t))
+    }
     func testConfigAndSessionRevalidationIncludingCachedEntry() throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

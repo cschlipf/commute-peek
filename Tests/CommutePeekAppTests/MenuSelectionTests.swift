@@ -64,6 +64,52 @@ private final class SelectionMemory: RoutePersistence {
 }
 
 @MainActor extension MenuSelectionTests {
+    func testWidgetIntentsRouteExplicitActionsToHost() async throws {
+        let store = RouteStore(persistence: SelectionMemory())
+        let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)
+        try store.save(RouteConfiguration(name: "A", destination: place, origin: .fixed(place), mode: .driving))
+        let provider = SelectionProvider(), publisher = SelectionPublisher()
+        let producer = EstimateProducer(provider: provider, location: SelectionLocation(), publisher: publisher)
+        producer.configure(store.routes)
+        var management = 0, maps = 0
+        let controller = ProducerController(store: store, producer: producer, mapsOpener: { _ in maps += 1 }, managementPresenter: { management += 1 })
+        _ = try await EditWidgetRoutesIntent().perform()
+        XCTAssertEqual(management, 1)
+        XCTAssertEqual(provider.calls, 0)
+        let refresh = expectation(description: "Widget refresh reaches existing producer")
+        provider.didEstimate = { refresh.fulfill() }
+        _ = try await RefreshWidgetRoutesIntent().perform()
+        await fulfillment(of: [refresh], timeout: 2)
+        XCTAssertEqual(provider.calls, 1)
+        XCTAssertEqual(management, 1)
+        XCTAssertEqual(maps, 0)
+        withExtendedLifetime(controller) {}
+    }
+    func testReorderReadWithPreviousDisplayTickKeepsPublishedSuccess() async throws {
+        let store = RouteStore(persistence: SelectionMemory())
+        let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)
+        for name in ["A", "B"] { try store.save(RouteConfiguration(name: name, destination: place, origin: .fixed(place), mode: .driving)) }
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shared = SharedContainer(root: root), disk = FileResultSnapshots(url: shared.resultsURL)
+        let provider = SelectionProvider()
+        let producer = EstimateProducer(provider: provider, location: SelectionLocation(), publisher: disk)
+        producer.configure(store.routes); await producer.refresh()
+        let controller = ProducerController(store: store, producer: producer, shared: shared)
+        let precedingTick = Date().addingTimeInterval(-1)
+        let promoted = store.routes[1]
+        try store.move(promoted.id, to: 0)
+        controller.synchronizeRoutes()
+        let glance = try XCTUnwrap(controller.glance(at: precedingTick))
+        XCTAssertEqual(glance.route.id, promoted.id)
+        XCTAssertEqual(glance.durationText, "2 min")
+        XCTAssertNotNil(glance.mapsHandoff)
+        XCTAssertNotNil(try disk.readActive(at: Date())?.routes.first?.success)
+        let widget = shared.orderedWidgetContents(count: 1, at: Date(), readAt: Date(), expectedSession: producer.session)
+        guard case .glance(let row) = widget.first else { return XCTFail("Missing widget row") }
+        XCTAssertEqual(row.durationText, "2 min")
+        XCTAssertEqual(provider.calls, 2)
+    }
     func testCurrentOriginHandoffUsesCapturedOriginWithoutRequestingClickLocation() async throws {
         let store = RouteStore(persistence: SelectionMemory()), location = SelectionLocation()
         let captured = SelectedPlace(name: "Captured", address: "", latitude: 48, longitude: 9)
