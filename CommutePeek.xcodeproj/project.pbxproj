@@ -20,6 +20,7 @@ B00000000000000000000100 = {isa = PBXBuildFile; fileRef = A000000000000000000001
 B00000000000000000000200 = {isa = PBXBuildFile; productRef = C00000000000000000000001; };
 B00000000000000000000201 = {isa = PBXBuildFile; productRef = C00000000000000000000002; };
 000000000000000000000008 = {isa = PBXBuildFile; fileRef = 00000000000000000000000A; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+B00000000000000000000300 = {isa = PBXBuildFile; fileRef = A00000000000000000000300; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,10 +59,11 @@ A00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourceco
 A00000000000000000000100 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/CommutePeekWidget/CommutePeekWidget.swift; sourceTree = "<group>"; };
 000000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = CommutePeek.app; sourceTree = BUILT_PRODUCTS_DIR; };
 00000000000000000000000A = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = CommutePeekWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+A00000000000000000000300 = {isa = PBXFileReference; lastKnownFileType = image.icns; path = App/Icons/CommutePeek.icns; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
-00000000000000000000000B = {isa = PBXGroup; children = (A00000000000000000000000,A00000000000000000000001,A00000000000000000000002,A00000000000000000000003,A00000000000000000000004,A00000000000000000000005,A00000000000000000000006,A00000000000000000000007,A00000000000000000000008,A00000000000000000000100,00000000000000000000000C,); sourceTree = "<group>"; };
+00000000000000000000000B = {isa = PBXGroup; children = (A00000000000000000000300,A00000000000000000000000,A00000000000000000000001,A00000000000000000000002,A00000000000000000000003,A00000000000000000000004,A00000000000000000000005,A00000000000000000000006,A00000000000000000000007,A00000000000000000000008,A00000000000000000000100,00000000000000000000000C,); sourceTree = "<group>"; };
 00000000000000000000000C = {isa = PBXGroup; children = (000000000000000000000009,00000000000000000000000A,); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
@@ -71,6 +73,7 @@ A00000000000000000000100 = {isa = PBXFileReference; lastKnownFileType = sourceco
 			buildConfigurationList = 000000000000000000000014 /* Build configuration list for PBXNativeTarget "CommutePeek" */;
 			buildPhases = (
 				00000000000000000000000D /* Sources */,
+ C00000000000000000000300,
  C00000000000000000000010,
 				00000000000000000000000F /* CopyFiles */,
 			);
@@ -134,6 +137,10 @@ A00000000000000000000100 = {isa = PBXFileReference; lastKnownFileType = sourceco
 00000000000000000000000D = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000000,B00000000000000000000001,B00000000000000000000002,B00000000000000000000003,B00000000000000000000004,B00000000000000000000005,B00000000000000000000006,B00000000000000000000007,B00000000000000000000008,); runOnlyForDeploymentPostprocessing = 0; };
 00000000000000000000000E = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000100,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+C00000000000000000000300 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000300,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
 		000000000000000000000010 /* PBXTargetDependency */ = {
@@ -199,7 +206,7 @@ A00000000000000000000100 = {isa = PBXFileReference; lastKnownFileType = sourceco
 		000000000000000000000018 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 			};
 			name = Debug;
 		};
