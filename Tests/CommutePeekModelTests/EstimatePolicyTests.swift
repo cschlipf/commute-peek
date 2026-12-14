@@ -18,15 +18,47 @@ final class EstimatePolicyTests: XCTestCase {
         XCTAssertEqual(try ProviderEstimate(duration: 2520, basis: .independentTransit).validated(mode: .transit).0, 2520)
         XCTAssertThrowsError(try ProviderEstimate(duration: -1, basis: .driving).validated(mode: .driving))
     }
-    func testFivePriorUnroundedAndTolerance() {
-        for (mean, tolerance) in [(1000.25, 120.0), (4000.25, 200.0125)] {
-            for (delta, expected) in [(tolerance, Trend.stable), (-tolerance, .stable), (tolerance + 0.01, .increasing), (-tolerance - 0.01, .decreasing)] {
-                var window = TrendWindow()
-                for n in 0..<5 { XCTAssertNil(window.accept(duration: mean, requestedAt: t.addingTimeInterval(Double(n)*300), now: t.addingTimeInterval(Double(n)*300), basis: .driving, origin: nil)) }
-                XCTAssertEqual(window.accept(duration: mean+delta, requestedAt: t.addingTimeInterval(1500), now: t.addingTimeInterval(1500), basis: .driving, origin: nil), expected)
-                XCTAssertEqual(window.count, 5)
+    func trend(_ minutes: [Double], offsets: [Double] = [0,300,600,900,1200,1500]) -> Trend? {
+        var window = TrendWindow()
+        var result: Trend?
+        for (value, offset) in zip(minutes, offsets) {
+            result = window.accept(duration: value * 60, requestedAt: t.addingTimeInterval(offset),
+                now: t.addingTimeInterval(offset), basis: .driving, origin: nil)
+        }
+        XCTAssertEqual(window.count, min(5, minutes.count))
+        return result
+    }
+    func testGradualChangesAndNoise() {
+        XCTAssertEqual(trend([40,40.5,41,41.5,42,42.5]), .increasing)
+        XCTAssertEqual(trend([42.5,42,41.5,41,40.5,40]), .decreasing)
+        XCTAssertEqual(trend([40,41,40,41,40,41]), .stable)
+        XCTAssertEqual(trend([40,40,40,40,40,40]), .stable)
+    }
+    func testSpikesStepAndLatestReversalDescribeWholeWindow() {
+        XCTAssertEqual(trend([40,40,40,40,40,50]), .stable)
+        XCTAssertEqual(trend([40,50,40,40,40,40]), .stable)
+        XCTAssertEqual(trend([40,40,40,45,45,45]), .increasing)
+        XCTAssertEqual(trend([40,45,45,45,45,45]), .stable)
+        // Latest falling does not imply the whole observation window is falling.
+        XCTAssertEqual(trend([40,40,40,40,40,50,45], offsets: [0,300,600,900,1200,1500,1800]), .increasing)
+    }
+    func testUnroundedAbsoluteAndRelativeThresholds() {
+        // Binary-exact pair slopes make equality checks independent of rounding noise.
+        let times = [0.0,256,512,768,1024,1280]
+        for (center, limit) in [(1060.25,120.0),(4000.0,200.0)] {
+            for (change, expected) in [(limit,Trend.stable),(-limit,.stable),(limit+0.1,.increasing),(-limit-0.1,.decreasing)] {
+                let durations = (0..<6).map { (center + (Double($0)/5 - 0.5)*change)/60 }
+                XCTAssertEqual(trend(durations, offsets: times), expected)
             }
         }
+    }
+    func testWarmupMinimumSpanAndIrregularTimestamps() {
+        XCTAssertNil(trend([40,41,42,43,44]))
+        XCTAssertNil(trend([40,41,42,43,44,45], offsets: [0,60,120,180,240,300]))
+        XCTAssertNotNil(trend([40,41,42,43,44,45], offsets: [0,240,480,720,960,1200]))
+        XCTAssertNil(trend([40,41,42,43,44,45], offsets: [0,240,480,720,960,1199]))
+        let times = [0.0,240,540,900,1200,1500]
+        XCTAssertEqual(trend(times.map { 40 + $0/600 }, offsets: times), .increasing)
     }
     func testPriorSampleAgeUsesEvaluationTimeIncludingProviderLatency() {
         for elapsed in [2100.0, 2100.001, 2120] {
@@ -55,14 +87,14 @@ final class EstimatePolicyTests: XCTestCase {
         func place(_ meters: Double) -> SelectedPlace { SelectedPlace(name: "Origin", address: "", latitude: 0, longitude: meters / 6_371_000 * 180 / .pi) }
         XCTAssertEqual(EstimatePolicy.distance(place(0), place(250)), 250, accuracy: 1e-10)
         var w = TrendWindow()
-        for n in 0..<5 { _ = w.accept(duration: 1000, requestedAt: t.addingTimeInterval(Double(n)*100), now: t.addingTimeInterval(Double(n)*100), basis: .driving, origin: place(Double(n)*50)) }
-        XCTAssertNotNil(w.accept(duration: 1000, requestedAt: t.addingTimeInterval(500), now: t.addingTimeInterval(500), basis: .driving, origin: place(250)))
-        XCTAssertNil(w.accept(duration: 1000, requestedAt: t.addingTimeInterval(600), now: t.addingTimeInterval(600), basis: .driving, origin: place(251)))
+        for n in 0..<5 { _ = w.accept(duration: 1000, requestedAt: t.addingTimeInterval(Double(n)*300), now: t.addingTimeInterval(Double(n)*300), basis: .driving, origin: place(Double(n)*50)) }
+        XCTAssertNotNil(w.accept(duration: 1000, requestedAt: t.addingTimeInterval(1500), now: t.addingTimeInterval(1500), basis: .driving, origin: place(250)))
+        XCTAssertNil(w.accept(duration: 1000, requestedAt: t.addingTimeInterval(1800), now: t.addingTimeInterval(1800), basis: .driving, origin: place(251)))
         XCTAssertEqual(w.count, 1)
-        _ = w.accept(duration: 1000, requestedAt: t.addingTimeInterval(700), now: t.addingTimeInterval(1300.001), basis: .driving, origin: place(251))
+        _ = w.accept(duration: 1000, requestedAt: t.addingTimeInterval(1900), now: t.addingTimeInterval(2500.001), basis: .driving, origin: place(251))
         XCTAssertEqual(w.count, 0)
-        _ = w.accept(duration: 1000, requestedAt: t.addingTimeInterval(1400), now: t.addingTimeInterval(1400), basis: .driving, origin: nil)
-        _ = w.accept(duration: 1000, requestedAt: t.addingTimeInterval(1500), now: t.addingTimeInterval(1500), basis: .independentTransit, origin: nil)
+        _ = w.accept(duration: 1000, requestedAt: t.addingTimeInterval(2600), now: t.addingTimeInterval(2600), basis: .driving, origin: nil)
+        _ = w.accept(duration: 1000, requestedAt: t.addingTimeInterval(2700), now: t.addingTimeInterval(2700), basis: .independentTransit, origin: nil)
         XCTAssertEqual(w.count, 1)
     }
 }

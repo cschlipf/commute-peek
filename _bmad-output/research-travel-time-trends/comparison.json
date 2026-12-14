@@ -1,0 +1,326 @@
+{
+  "scope": "Synthetic examples, not field validation",
+  "threshold_note": "Current rule unchanged; others use max(2 minutes, 5% median window duration). Slope methods multiply by observed span, not future horizon.",
+  "rows": [
+    {
+      "case": "constant",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "threshold": 2,
+      "effects": {
+        "current rule": 0,
+        "OLS": 0.0,
+        "Theil-Sen": 0.0,
+        "split means": 0
+      },
+      "labels": {
+        "current rule": "flat",
+        "OLS": "flat",
+        "Theil-Sen": "flat",
+        "split means": "flat"
+      }
+    },
+    {
+      "case": "small oscillation",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        40,
+        41,
+        40,
+        41,
+        40,
+        41
+      ],
+      "threshold": 2.025,
+      "effects": {
+        "current rule": 0.6000000000000014,
+        "OLS": 0.4285714285714286,
+        "Theil-Sen": 0.0,
+        "split means": 0.3333333333333286
+      },
+      "labels": {
+        "current rule": "flat",
+        "OLS": "flat",
+        "Theil-Sen": "flat",
+        "split means": "flat"
+      }
+    },
+    {
+      "case": "gradual rise",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        40,
+        40.5,
+        41,
+        41.5,
+        42,
+        42.5
+      ],
+      "threshold": 2.0625,
+      "effects": {
+        "current rule": 1.5,
+        "OLS": 2.5,
+        "Theil-Sen": 2.5,
+        "split means": 1.5
+      },
+      "labels": {
+        "current rule": "flat",
+        "OLS": "up",
+        "Theil-Sen": "up",
+        "split means": "flat"
+      }
+    },
+    {
+      "case": "gradual fall",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        42.5,
+        42,
+        41.5,
+        41,
+        40.5,
+        40
+      ],
+      "threshold": 2.0625,
+      "effects": {
+        "current rule": -1.5,
+        "OLS": -2.5,
+        "Theil-Sen": -2.5,
+        "split means": -1.5
+      },
+      "labels": {
+        "current rule": "flat",
+        "OLS": "down",
+        "Theil-Sen": "down",
+        "split means": "flat"
+      }
+    },
+    {
+      "case": "isolated last spike",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        50
+      ],
+      "threshold": 2,
+      "effects": {
+        "current rule": 10,
+        "OLS": 7.142857142857142,
+        "Theil-Sen": 0.0,
+        "split means": 3.3333333333333357
+      },
+      "labels": {
+        "current rule": "up",
+        "OLS": "up",
+        "Theil-Sen": "flat",
+        "split means": "up"
+      }
+    },
+    {
+      "case": "isolated earlier spike",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        40,
+        50,
+        40,
+        40,
+        40,
+        40
+      ],
+      "threshold": 2,
+      "effects": {
+        "current rule": -2,
+        "OLS": -4.285714285714286,
+        "Theil-Sen": 0.0,
+        "split means": -3.3333333333333357
+      },
+      "labels": {
+        "current rule": "flat",
+        "OLS": "down",
+        "Theil-Sen": "flat",
+        "split means": "down"
+      }
+    },
+    {
+      "case": "confirmed step",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        40,
+        40,
+        40,
+        45,
+        45,
+        45
+      ],
+      "threshold": 2.125,
+      "effects": {
+        "current rule": 3,
+        "OLS": 6.428571428571428,
+        "Theil-Sen": 6.25,
+        "split means": 5
+      },
+      "labels": {
+        "current rule": "up",
+        "OLS": "up",
+        "Theil-Sen": "up",
+        "split means": "up"
+      }
+    },
+    {
+      "case": "step now mostly plateau",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        40,
+        45,
+        45,
+        45,
+        45,
+        45
+      ],
+      "threshold": 2.25,
+      "effects": {
+        "current rule": 1,
+        "OLS": 3.571428571428571,
+        "Theil-Sen": 0.0,
+        "split means": 1.6666666666666643
+      },
+      "labels": {
+        "current rule": "flat",
+        "OLS": "up",
+        "Theil-Sen": "flat",
+        "split means": "flat"
+      }
+    },
+    {
+      "case": "reversal",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        40,
+        42,
+        44,
+        44,
+        42,
+        40
+      ],
+      "threshold": 2.1,
+      "effects": {
+        "current rule": -2.3999999999999986,
+        "OLS": 0.0,
+        "Theil-Sen": 0.0,
+        "split means": 0
+      },
+      "labels": {
+        "current rule": "down",
+        "OLS": "flat",
+        "Theil-Sen": "flat",
+        "split means": "flat"
+      }
+    },
+    {
+      "case": "slow rise long journey",
+      "times": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "durations": [
+        100,
+        100.5,
+        101,
+        101.5,
+        102,
+        102.5
+      ],
+      "threshold": 5.0625,
+      "effects": {
+        "current rule": 1.5,
+        "OLS": 2.5,
+        "Theil-Sen": 2.5,
+        "split means": 1.5
+      },
+      "labels": {
+        "current rule": "flat",
+        "OLS": "flat",
+        "Theil-Sen": "flat",
+        "split means": "flat"
+      }
+    }
+  ]
+}

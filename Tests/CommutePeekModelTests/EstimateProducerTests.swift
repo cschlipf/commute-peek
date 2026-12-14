@@ -2,11 +2,11 @@ import XCTest
 @testable import CommutePeekModel
 
 @MainActor final class TestProvider: EstimateProviding {
-    var calls: [RouteID] = []; var fail = false; var hook: (() -> Void)?
+    var calls: [RouteID] = []; var fail = false; var duration: TimeInterval = 1000; var hook: (() -> Void)?
     func estimate(route: RouteConfiguration, origin: SelectedPlace, requestedAt: Date) async throws -> ProviderEstimate {
         calls.append(route.id); hook?(); await Task.yield()
         if fail { throw RouteFailure(message: "Throttled") }
-        return ProviderEstimate(duration: 1000, basis: .driving)
+        return ProviderEstimate(duration: duration, basis: .driving)
     }
 }
 @MainActor final class TestLocation: CurrentLocationProviding {
@@ -49,6 +49,24 @@ import XCTest
         producer.shutdown(); XCTAssertTrue(producer.results.isEmpty)
         let next = EstimateProducer(provider: p, location: l, publisher: disk)
         XCTAssertNotEqual(next.session, producer.session); XCTAssertTrue(next.results.isEmpty)
+    }
+    func testRobustTrendReachesSnapshotAndFailureRestartsWarmup() async {
+        let provider = TestProvider(), disk = TestPublisher(); var now = t
+        let producer = EstimateProducer(provider: provider, location: TestLocation(), publisher: disk, clock: { now })
+        producer.configure([route(1)])
+        for (index, minutes) in [40.0,40.5,41,41.5,42,42.5].enumerated() {
+            now = t.addingTimeInterval(Double(index)*300); provider.duration = minutes*60
+            await producer.refresh()
+            XCTAssertEqual(disk.snapshots.last!.routes[0].success?.trend, index == 5 ? .increasing : nil)
+        }
+        provider.fail = true; now = now.addingTimeInterval(300); await producer.refresh()
+        XCTAssertNil(disk.snapshots.last!.routes[0].presentation(at: now).trend)
+        provider.fail = false
+        for index in 0..<6 {
+            now = now.addingTimeInterval(300); provider.duration = (45-Double(index)*0.5)*60
+            await producer.refresh()
+            XCTAssertEqual(disk.snapshots.last!.routes[0].success?.trend, index == 5 ? .decreasing : nil)
+        }
     }
     func testRenameReorderEditDeleteFenceAndPublicationFailure() async {
         let p = TestProvider(), disk = TestPublisher()

@@ -34,9 +34,9 @@ public struct GlancePresentation: Sendable {
     /// Nil means there is no comparable trend, never an implicit steady result.
     public var trendDescription: String? {
         switch result?.trend {
-        case .increasing: String(localized: "Travel time increased compared with the five preceding comparable estimates.")
-        case .decreasing: String(localized: "Travel time decreased compared with the five preceding comparable estimates.")
-        case .stable: String(localized: "Travel time is about the same compared with the five preceding comparable estimates.")
+        case .increasing: String(localized: "Travel time has been increasing across recent comparable estimates.")
+        case .decreasing: String(localized: "Travel time has been decreasing across recent comparable estimates.")
+        case .stable: String(localized: "No clear overall travel-time trend across recent comparable estimates.")
         case nil: nil
         }
     }

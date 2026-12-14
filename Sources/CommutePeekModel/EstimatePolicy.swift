@@ -44,6 +44,11 @@ public struct TrendWindow: Sendable {
     private var anchor: SelectedPlace?
     public var count: Int { samples.count }
     public init() {}
+    private static func median(_ values: [Double]) -> Double {
+        let sorted = values.sorted(), middle = sorted.count / 2
+        return sorted.count.isMultiple(of: 2)
+            ? sorted[middle - 1] / 2 + sorted[middle] / 2 : sorted[middle]
+    }
     public mutating func reset() { samples = []; basis = nil; anchor = nil }
     public mutating func accept(duration: Double, requestedAt: Date, now: Date, basis: DurationBasis, origin: SelectedPlace?) -> Trend? {
         guard duration.isFinite, duration >= 0, EstimatePolicy.fresh(requestedAt, at: now) else { reset(); return nil }
@@ -54,9 +59,24 @@ public struct TrendWindow: Sendable {
         if anchor == nil { anchor = origin }
         var trend: Trend?
         if samples.count == 5 {
-            let mean = samples.reduce(0) { $0 + $1.duration } / 5
-            let delta = duration - mean, tolerance = max(120, mean * 0.05)
-            trend = delta > tolerance ? .increasing : (delta < -tolerance ? .decreasing : .stable)
+            let window = samples + [Sample(time: requestedAt, duration: duration)]
+            let span = requestedAt.timeIntervalSince(window[0].time)
+            // Manual refreshes must not turn a few seconds of data into a trend.
+            if span >= 1200 {
+                var slopes: [Double] = []
+                for i in window.indices {
+                    for j in (i + 1)..<window.count {
+                        slopes.append((window[j].duration - window[i].duration) /
+                            window[j].time.timeIntervalSince(window[i].time))
+                    }
+                }
+                // The median pair slope resists one isolated estimate spike.
+                let change = Self.median(slopes) * span
+                let tolerance = max(120, Self.median(window.map(\.duration)) * 0.05)
+                if change.isFinite {
+                    trend = change > tolerance ? .increasing : (change < -tolerance ? .decreasing : .stable)
+                }
+            }
         }
         samples.append(Sample(time: requestedAt, duration: duration)); samples = Array(samples.suffix(5))
         return trend
