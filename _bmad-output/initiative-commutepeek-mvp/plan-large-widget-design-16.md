@@ -107,3 +107,14 @@ Independent inspection of five-error renders found the four text lines too close
 - Native attempt: Notification Center and WidgetKit Simulator returned cgWindowNotFound; Finder exposed a disabled desktop and right-click returned AXError.illegalArgument. Host windowless launch returned timeoutReached. These are concrete tool-access limits, not evidence of a locked screen, app crash, missing Large family or successful native UI test. Native Large gallery/add/render/per-row Maps, tint and spoken VoiceOver remain unverified. No system cache/permission changes or forced widget removal were used.
 - Prior ordered-route/Maps-only implementation remains committed separately at 7f96a63b3b2c87e0141a750d401511c087b42d13. No native Maps-only pass is invented from the earlier unchanged Maps snapshot after an attempted widget click.
 - All build/render/test jobs finished, no servers/watchers remain. The installed utility is intentionally left running. Unrelated brief edit and Sally's UX review folder remain outside this commit.
+
+### Native verification retry — December 14, 2026
+
+#### Widgets
+
+- Notification Center access by bundle identifier repeatedly returned `timeoutReached`. Finder's desktop accessibility tree was available, but its screenshot contained no widget surface and a coordinate right-click returned `noWindowsAvailable`. SystemUIServer access also returned `timeoutReached`.
+- Consequently Small/Medium/Large native content, gallery availability and absence of the old configuration chooser remain unverified. These errors do not establish that the screen is locked or the app is broken. No widget placement, saved route, permission or system cache was changed.
+
+#### Maps-only clicks
+
+- Maps itself was accessible and showed its normal Places/Recents view. No accessible widget or menu-bar route action was available to initiate the handoff, so this retry did not execute a widget click or establish a native Maps-only pass. Existing automated handoff checks remain separate evidence.

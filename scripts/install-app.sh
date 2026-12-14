@@ -26,6 +26,40 @@ cleanup() {
 trap cleanup EXIT
 ditto "$app_path" "$install_stage/CommutePeek.app"
 codesign --verify --deep --strict "$install_stage/CommutePeek.app"
+# Stop only our two development products. Replacing a live bundle leaves its old
+# host/helper running; two producers can then compete for the shared session.
+python3 - "$app_path" "$install_path" <<'PY'
+import os
+import signal
+import subprocess
+import sys
+import time
+
+executables = {
+    root + suffix
+    for root in sys.argv[1:]
+    for suffix in (
+        '/Contents/MacOS/CommutePeek',
+        '/Contents/PlugIns/CommutePeekWidget.appex/Contents/MacOS/CommutePeekWidget',
+    )
+}
+def matching():
+    processes = subprocess.check_output(['ps', '-axo', 'pid=,comm='], text=True)
+    return [int(pid) for line in processes.splitlines()
+            for pid, command in [line.strip().split(None, 1)]
+            if command in executables]
+
+for pid in matching():
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+deadline = time.monotonic() + 5
+while matching():
+    if time.monotonic() >= deadline:
+        sys.exit('CommutePeek is still running; installation stopped before replacement.')
+    time.sleep(0.1)
+PY
 if [ -e "$install_path" ]; then
   mv "$install_path" "$install_stage/previous.app"
 fi
@@ -34,4 +68,5 @@ codesign --verify --deep --strict "$install_path"
 # An in-place development update can otherwise leave old widget gallery metadata.
 # Refresh only this signed app; never reset the user's registration database.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$install_path"
+/usr/bin/pluginkit -a "$install_path/Contents/PlugIns/CommutePeekWidget.appex"
 printf '%s\n' "$install_path"
