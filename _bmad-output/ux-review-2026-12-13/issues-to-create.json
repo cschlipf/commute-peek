@@ -1,0 +1,51 @@
+[
+  {
+    "title": "[UX] Protect the last-success timestamp from small-widget error truncation",
+    "label": "bug",
+    "priority": "P2",
+    "body_file": "/Users/cschlipf/git/commute-peek/_bmad-output/ux-review-2026-12-13/issue-01.md",
+    "evidence": "Source-confirmed truncation path; not reproduced on a populated desktop widget in this session. Use a synthetic retained success and the existing \u201cLocation access is denied\u2026\u201d message at the real small-widget size. Do not induce a real outage or change permission merely to reproduce."
+  },
+  {
+    "title": "[UX] Keep widget origin and transit departure on one line",
+    "label": "bug",
+    "priority": "P2",
+    "body_file": "/Users/cschlipf/git/commute-peek/_bmad-output/ux-review-2026-12-13/issue-02.md",
+    "evidence": "Source-confirmed layout branch; native wrapping threshold not visually measured in this session. Reproduce using a long fixed-origin name and a valid transit departure in small and medium widgets."
+  },
+  {
+    "title": "[UX] Retain the transport icon when the menu bar shows an error",
+    "label": "bug",
+    "priority": "P2",
+    "body_file": "/Users/cschlipf/git/commute-peek/_bmad-output/ux-review-2026-12-13/issue-03.md",
+    "evidence": "Source-confirmed conditional rendering. The actual error popover/menu bar was not visually inspected; no production result fixture or outage was injected."
+  },
+  {
+    "title": "[UX] Distinguish a deleted small-widget selection from first-time setup",
+    "label": "bug",
+    "priority": "P2",
+    "body_file": "/Users/cschlipf/git/commute-peek/_bmad-output/ux-review-2026-12-13/issue-04.md",
+    "evidence": "Source-confirmed shared nil branch. The deleted-selection small widget was not reproduced live; existing personal routes were not deleted. The medium widget already has more specific slot guidance and should retain valid slots."
+  },
+  {
+    "title": "[UX] Explain the menu bar fallback before removing the selected route",
+    "label": "bug",
+    "priority": "P2",
+    "body_file": "/Users/cschlipf/git/commute-peek/_bmad-output/ux-review-2026-12-13/issue-05.md",
+    "evidence": "Observed live in the installed app on December 13, 2026: opened a route\u2019s removal confirmation, read its accessibility text, then selected Cancel. No route was removed. Source confirms the generic message. Public example names are synthetic; private endpoints are intentionally excluded."
+  },
+  {
+    "title": "[UX] Restore route-name hierarchy and reduce duplicate reorder chrome",
+    "label": "enhancement",
+    "priority": "P3",
+    "body_file": "/Users/cschlipf/git/commute-peek/_bmad-output/ux-review-2026-12-13/issue-06.md",
+    "evidence": "Observed live with two saved routes at the installed window\u2019s default size. Source confirms Text(route.name).fontWeight(.semibold) without an explicit name role/size and the additional reorder menu. Exact rendered point size was not measured, and the OS-native button style itself is not treated as a defect."
+  },
+  {
+    "title": "[UX] Expose trend meaning and comparison basis in help and accessibility",
+    "label": "accessibility",
+    "priority": "P2",
+    "body_file": "/Users/cschlipf/git/commute-peek/_bmad-output/ux-review-2026-12-13/issue-07.md",
+    "evidence": "Source-confirmed omission in the explicitly authored accessibility/help strings. VoiceOver speech was not tested; this issue does not claim that a particular macOS version necessarily hides every child image."
+  }
+]

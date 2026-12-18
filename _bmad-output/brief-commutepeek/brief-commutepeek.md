@@ -134,6 +134,8 @@ If the Stuttgart version proves useful, extend the same minimal experience to ot
 
 - **BL-1 — iOS-Portierung:** Das CommutePeek-Widget auf iOS portieren. Spätere Erweiterung, ausdrücklich außerhalb des macOS-MVP. Formfaktor, Funktionsumfang und technische Machbarkeit werden erst bei Aufnahme der Arbeit geklärt. Vom Nutzer am 2026-12-12 aufgenommen.
 
+- **BL-2 — Translations:** Localize CommutePeek’s user-facing interface into additional languages. Later backlog, outside the current macOS MVP; US English remains the current UI language. Target languages, translation workflow and verification scope will be decided when this work is taken up. Added at the user’s request on 2026-12-12.
+
 ## Resolved MVP policies — 12 December 2026
 
 John selected these bounded product defaults under the user's instruction to resolve the open questions. These are engineering/product decisions, not measured reliability guarantees or Apple-approved retention periods. Revisit only when verification shows a concrete problem.
