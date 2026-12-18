@@ -189,7 +189,6 @@ struct LargeWidgetContent: View {
             HStack {
                 Text("CommutePeek").fontWeight(.semibold)
                 Spacer()
-                if !storageUnavailable { Text("\(routes.count) \(routes.count == 1 ? "route" : "routes")") }
             }.font(.system(size: 13)).foregroundStyle(.secondary)
             if storageUnavailable {
                 Text("Shared storage unavailable").font(.headline)

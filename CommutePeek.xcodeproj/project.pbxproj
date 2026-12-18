@@ -206,7 +206,7 @@ C00000000000000000000300 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147
 		000000000000000000000018 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 			};
 			name = Debug;
 		};
