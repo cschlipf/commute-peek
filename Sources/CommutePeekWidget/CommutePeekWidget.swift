@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import AppIntents
 import CommutePeekModel
 
 struct Entry: TimelineEntry {
@@ -189,6 +190,10 @@ struct LargeWidgetContent: View {
             HStack {
                 Text("CommutePeek").fontWeight(.semibold)
                 Spacer()
+                Button(intent: ShowWidgetMenuIntent()) {
+                    Image(systemName: "ellipsis").frame(width: 24, height: 20).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityLabel("Route actions")
+                    .help("Edit Routes or Refresh Routes")
             }.font(.system(size: 13)).foregroundStyle(.secondary)
             if storageUnavailable {
                 Text("Shared storage unavailable").font(.headline)

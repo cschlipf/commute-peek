@@ -57,6 +57,24 @@ import CommutePeekModel
                 try render("large-" + name + (dark ? "-dark" : "-light"), LargeWidgetContent(contents: contents, now: now), width: 358, height: 382, dark: dark)
             }
         }
+        // Repository previews use sample routes, never the user's shared container.
+        let previewNow = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 8, minute: 42))!
+        func preview(_ name: String, origin: String, mode: TravelMode, minutes: Double, trend: Trend?, departure: Bool = false) -> WidgetRouteContent {
+            let place = SelectedPlace(name: origin, address: "Sample data", latitude: 48, longitude: 9)
+            let route = RouteConfiguration(name: name, destination: place, origin: .fixed(place), mode: mode)
+            var result = RouteResult(routeID: route.id, comparisonVersion: route.comparisonVersion)
+            let token = result.startAttempt(at: previewNow)
+            result.complete(token, with: .success(RouteSuccess(duration: minutes * 60, requestedAt: previewNow, trend: trend,
+                departure: departure ? previewNow.addingTimeInterval(720) : nil)))
+            let snapshot = ResultSnapshot(session: UUID(), publishedAt: previewNow, routes: [SnapshotRoute(result: result, originContext: origin)])
+            return .glance(GlancePresentation(route: route, snapshot: snapshot, at: previewNow))
+        }
+        let sampleRoutes = [preview("Office", origin: "Home", mode: .driving, minutes: 42, trend: .stable),
+                            preview("Library", origin: "Central Station", mode: .transit, minutes: 36, trend: nil, departure: true),
+                            preview("Home", origin: "Office", mode: .driving, minutes: 28, trend: .decreasing)]
+        try render("readme-small", SmallWidgetContent(content: sampleRoutes[0], now: previewNow), width: 170, height: 170)
+        try render("readme-medium", MediumWidgetContent(contents: Array(sampleRoutes.prefix(2)), now: previewNow), width: 364, height: 170)
+        try render("readme-large", LargeWidgetContent(contents: sampleRoutes, now: previewNow), width: 358, height: 382)
         print("Synthetic standard SwiftUI only; WidgetKit margins, system tint and spoken VoiceOver still require native verification.")
     }
 }

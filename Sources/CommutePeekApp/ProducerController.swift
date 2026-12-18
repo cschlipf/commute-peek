@@ -12,6 +12,7 @@ import SwiftUI
         self.store = store; self.producer = producer; self.shared = shared
         self.mapsOpener = mapsOpener; self.managementPresenter = managementPresenter; self.recoveryPresenter = recoveryPresenter
         super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(showWidgetMenu), name: .showWidgetMenu, object: nil)
     }
     private let mapsOpener: @MainActor (MapsJourney) -> Void
     private let managementPresenter: (() -> Void)?
@@ -104,6 +105,27 @@ import SwiftUI
         catch { return GlancePresentation(route: route, snapshot: nil, at: now) }
     }
     func refresh() { producer?.requestRefresh() }
+    func widgetActionsMenu() -> NSMenu {
+        let menu = NSMenu(title: "CommutePeek")
+        menu.autoenablesItems = false
+        let edit = menu.addItem(withTitle: "Edit Routes…", action: #selector(editRoutesFromWidgetMenu), keyEquivalent: "")
+        edit.target = self
+        let refresh = menu.addItem(withTitle: "Refresh Routes", action: #selector(refreshFromWidgetMenu), keyEquivalent: "")
+        refresh.target = self
+        refresh.isEnabled = !store.routes.isEmpty
+        return menu
+    }
+    @objc private func showWidgetMenu() {
+        let point = NSEvent.mouseLocation
+        // Return from App Intent execution before entering AppKit's menu loop.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            self.widgetActionsMenu().popUp(positioning: nil, at: point, in: nil)
+        }
+    }
+    @objc private func editRoutesFromWidgetMenu() { showRoutes() }
+    @objc private func refreshFromWidgetMenu() { refresh() }
     func handle(_ url: URL) {
         guard let link = MapsHandoff(url: url) else { return }
         guard let journey = producer?.mapsJourney(for: link, at: Date()) else {

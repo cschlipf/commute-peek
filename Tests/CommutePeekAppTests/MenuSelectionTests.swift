@@ -64,6 +64,33 @@ private final class SelectionMemory: RoutePersistence {
 }
 
 @MainActor extension MenuSelectionTests {
+    func testWidgetMenuSeparatesManagementRefreshAndMaps() async throws {
+        let store = RouteStore(persistence: SelectionMemory())
+        let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)
+        try store.save(RouteConfiguration(name: "A", destination: place, origin: .fixed(place), mode: .driving))
+        let provider = SelectionProvider(), publisher = SelectionPublisher()
+        let producer = EstimateProducer(provider: provider, location: SelectionLocation(), publisher: publisher)
+        producer.configure(store.routes)
+        var management = 0, maps = 0
+        let controller = ProducerController(store: store, producer: producer, mapsOpener: { _ in maps += 1 }, managementPresenter: { management += 1 })
+        let menu = controller.widgetActionsMenu()
+        XCTAssertEqual(menu.items.map(\.title), ["Edit Routes…", "Refresh Routes"])
+        XCTAssertEqual(management, 0)
+        XCTAssertEqual(provider.calls, 0)
+        menu.performActionForItem(at: 0)
+        XCTAssertEqual(management, 1)
+        XCTAssertEqual(provider.calls, 0)
+        let refreshed = expectation(description: "Refresh menu command reaches producer")
+        provider.didEstimate = { refreshed.fulfill() }
+        menu.performActionForItem(at: 1)
+        await fulfillment(of: [refreshed], timeout: 2)
+        XCTAssertEqual(provider.calls, 1)
+        XCTAssertEqual(management, 1)
+        XCTAssertEqual(maps, 0)
+        let empty = ProducerController(store: RouteStore(persistence: SelectionMemory())).widgetActionsMenu()
+        XCTAssertTrue(empty.items[0].isEnabled)
+        XCTAssertFalse(empty.items[1].isEnabled)
+    }
     func testReorderReadWithPreviousDisplayTickKeepsPublishedSuccess() async throws {
         let store = RouteStore(persistence: SelectionMemory())
         let place = SelectedPlace(name: "Origin", address: "", latitude: 48, longitude: 9)

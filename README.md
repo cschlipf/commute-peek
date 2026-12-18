@@ -12,6 +12,18 @@ The product brief and tickets describe intended behavior; they do not mean every
 
 The product was originally called **Commuter**. Repository artifacts now use **CommutePeek**; existing screenshots and historical verification records may still show the working title. The prototype retains its original bundle, App Group, URL-scheme, and widget identity values for compatibility with the existing development installation.
 
+## Widget previews
+
+Small shows the first saved route, Medium the first two, and Large up to five. These images use sample data rendered from the app's actual SwiftUI views; macOS controls the final WidgetKit background, tint and margins.
+
+The Large widget's top-right **⋯** button opens a menu with **Edit Routes…** and **Refresh Routes**. Route rows open the matching journey in Apple Maps.
+
+| Small | Medium | Large |
+| --- | --- | --- |
+| <img src="docs/screenshots/widget-small.png" alt="Small widget showing a 42-minute drive to Office" width="170"> | <img src="docs/screenshots/widget-medium.png" alt="Medium widget showing Office and a transit journey to Library" width="364"> | <img src="docs/screenshots/widget-large.png" alt="Large widget showing three sample routes and the route-actions menu button" width="358"> |
+
+Regenerate the previews with `scripts/check-widget-renders.sh /tmp/commutepeek-widget-renders`; copy the three `readme-*.png` outputs into [`docs/screenshots/`](docs/screenshots/).
+
 ## Repository contents
 
 | Path | Contents |
@@ -50,7 +62,7 @@ scripts/install-app.sh
 open ~/Applications/CommutePeek.app
 ```
 
-The script builds the product Xcode project with embedded small and medium widgets, signed using the configured free Personal Team (`HFK5RUX923`). Override with `scripts/build-app.sh DEVELOPMENT_TEAM=YOURTEAM`. `scripts/build-app.sh CODE_SIGNING_ALLOWED=NO` checks unsigned assembly only. `scripts/install-app.sh` verifies the development signature and installs to `~/Applications/CommutePeek.app`; it never replaces the signature with ad-hoc signing. It neither installs over nor modifies the disposable spike. Product bundle identity is `de.cschlipf.CommutePeek`.
+The script builds the product Xcode project with embedded Small, Medium and Large widgets, signed using the configured free Personal Team (`HFK5RUX923`). Override with `scripts/build-app.sh DEVELOPMENT_TEAM=YOURTEAM`. `scripts/build-app.sh CODE_SIGNING_ALLOWED=NO` checks unsigned assembly only. `scripts/install-app.sh` verifies the development signature and installs to `~/Applications/CommutePeek.app`; it never replaces the signature with ad-hoc signing. It neither installs over nor modifies the disposable spike. Product bundle identity is `de.cschlipf.CommutePeek`.
 
 Configuration is versioned JSON at `~/Library/Application Support/CommutePeek/routes.json`. Writes replace the file atomically. An unreadable or invalid configuration is preserved, mutations are blocked, and the window offers Try Again. A failed write leaves saved in-memory routes and committed-change notifications unchanged. Only route configuration, stable route/comparison identities and list order are stored; there are no estimates, current coordinates or history. Keep a copy of this file if you want to back up routes.
 
